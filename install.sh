@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
 # TizroPanel — installer / manager
-# پنل مدیریت Xray (کد اختصاصی همین پروژه) — نصب، به‌روزرسانی و مدیریت.
-# سیستم‌عامل‌ها (مدیر بسته به‌صورت خودکار تشخیص داده می‌شود):
+# Xray management panel (this project's own code) — install, update and management.
+# Operating systems (the package manager is detected automatically):
 #   Ubuntu/Debian (apt) · Fedora (dnf) · CentOS/RHEL/AlmaLinux/Rocky
-#   (dnf/yum) · Arch (pacman) · Alpine (apk + OpenRC؛ اول: apk add bash)
-# روی بقیه systemd لازم است؛ بدون systemd/OpenRC از Docker استفاده کنید
-# (Dockerfile و docker-compose.yml کنار همین فایل).
+#   (dnf/yum) · Arch (pacman) · Alpine (apk + OpenRC; first: apk add bash)
+# systemd is required on the rest; without systemd/OpenRC, use Docker
+# (Dockerfile and docker-compose.yml next to this file).
 #
-#   sudo bash install.sh            → منوی تعاملی
-#   sudo bash install.sh install    → نصب مستقیم
-#   tizropanel                          → منوی مدیریت (بعد از نصب)
+#   sudo bash install.sh            → interactive menu
+#   sudo bash install.sh install    → direct install
+#   tizropanel                          → management menu (after install)
 #
-# تنظیمات غیرتعاملی با متغیر محیطی:
+# Non-interactive settings via environment variables:
 #   TIZROPANEL_PORT, TIZROPANEL_ADMIN_USER, TIZROPANEL_ADMIN_PASSWORD,
-#   TIZROPANEL_RANDOM_CREDENTIALS=1 (نام کاربری و رمز تصادفی)،
-#   TIZROPANEL_BASE_PATH=/secret یا =random یا TIZROPANEL_RANDOM_BASE_PATH=1،
+#   TIZROPANEL_RANDOM_CREDENTIALS=1 (random username and password),
+#   TIZROPANEL_BASE_PATH=/secret or =random or TIZROPANEL_RANDOM_BASE_PATH=1,
 #   TIZROPANEL_PUBLIC_HOST, TIZROPANEL_REPO, TIZROPANEL_DEV_BRANCH=dev,
 #   TIZROPANEL_ASSUME_YES=1,
-#   TIZROPANEL_XRAY_VERSION=vX.Y.Z (خالی = آخرین)، TIZROPANEL_XRAY_SHA256،
-#   TIZROPANEL_SSL_DOMAIN + TIZROPANEL_SSL_EMAIL (certbot) یا
-#   TIZROPANEL_SSL_SELF_SIGNED=1 یا TIZROPANEL_SSL_CERT + TIZROPANEL_SSL_KEY،
-#   TIZROPANEL_CLOUDFLARE_API_TOKEN (گواهی DNS کلودفلر)،
-#   TIZROPANEL_FAIL2BAN=1، TIZROPANEL_INSTALL_TUIC=1، TIZROPANEL_INSTALL_AMNEZIAWG=1
-#   (یا TIZROPANEL_SIDECARS=tuic,amneziawg)
-# نتیجه نصب در /opt/tizropanel/install-result.env ذخیره می‌شود (chmod 600).
+#   TIZROPANEL_XRAY_VERSION=vX.Y.Z (empty = latest), TIZROPANEL_XRAY_SHA256,
+#   TIZROPANEL_SSL_DOMAIN + TIZROPANEL_SSL_EMAIL (certbot) or
+#   TIZROPANEL_SSL_SELF_SIGNED=1 or TIZROPANEL_SSL_CERT + TIZROPANEL_SSL_KEY,
+#   TIZROPANEL_CLOUDFLARE_API_TOKEN (Cloudflare DNS certificate),
+#   TIZROPANEL_FAIL2BAN=1, TIZROPANEL_INSTALL_TUIC=1, TIZROPANEL_INSTALL_AMNEZIAWG=1
+#   (or TIZROPANEL_SIDECARS=tuic,amneziawg)
+# The install result is saved in /opt/tizropanel/install-result.env (chmod 600).
 set -euo pipefail
 
 INSTALL_DIR="/opt/tizropanel"
@@ -40,7 +40,7 @@ BACKUP_DIR="/root/tizropanel-backups"
 TUIC_BIN="/usr/local/bin/tuic-server"
 TUIC_DIR="/etc/tuic"
 AWG_GO_BIN="/usr/local/bin/amneziawg-go"
-# تشخیص پلتفرم (detect_platform پرشان می‌کند)
+# Platform detection (detect_platform fills these in)
 OS_ID=""
 OS_VERSION=""
 OS_ID_LIKE=""
@@ -55,7 +55,7 @@ SRC_DIR=""
 BACKUP_FILE=""
 TMP_DIRS=()
 
-# مسیر واقعی اسکریپت (وقتی از فایل اجرا می‌شود، نه از pipe)
+# Real path of the script (when run from a file, not from a pipe)
 SCRIPT_PATH=""
 SCRIPT_DIR=""
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
@@ -77,12 +77,12 @@ die() { err "$*"; exit 1; }
 
 need_root() {
   if [ "$(id -u)" -ne 0 ]; then
-    die "این عملیات باید با root یا sudo اجرا شود / Run as root or with sudo."
+    die "Run as root or with sudo."
   fi
 }
 
-# خواندن ورودی از ترمینال (حتی وقتی اسکریپت از pipe اجرا شده باشد).
-# EOF با ورودی خالی = خطا، تا حلقه‌های اعتبارسنجی روی stdin بسته نچرخند.
+# Read input from the terminal (even when the script was run from a pipe).
+# EOF with empty input = error, so validation loops do not spin on closed stdin.
 read_input() {
   local _var="$1" _prompt="$2" _val=""
   printf '%s' "$_prompt" >&2
@@ -114,14 +114,14 @@ confirm() {
   local prompt="$1" ans=""
   if [ "${TIZROPANEL_ASSUME_YES:-}" = "1" ]; then return 0; fi
   read_input ans "$prompt [y/N] " || return 1
-  case "$ans" in y|Y|yes|YES|بله) return 0 ;; *) return 1 ;; esac
+  case "$ans" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
 }
 
-# تأیید سخت‌گیرانه برای حذف داده: TIZROPANEL_ASSUME_YES روی آن اثر ندارد.
+# Strict confirmation for deleting data: TIZROPANEL_ASSUME_YES has no effect on it.
 confirm_strict() {
   local prompt="$1" ans=""
   read_input ans "$prompt [y/N] " || return 1
-  case "$ans" in y|Y|yes|YES|بله) return 0 ;; *) return 1 ;; esac
+  case "$ans" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
 }
 
 # ---------- .env ----------
@@ -150,7 +150,7 @@ quote_env_value() {
   esac
 }
 
-# مقادیر جاری تنظیمات (از .env موجود یا از پرامپت نصب)
+# Current setting values (from the existing .env or the install prompts)
 CFG_HOST="0.0.0.0"
 CFG_PORT="$DEFAULT_PORT"
 CFG_ADMIN_USER="admin"
@@ -172,7 +172,7 @@ load_cfg() {
   v="$(env_get TIZROPANEL_SECRET)";          if [ -n "$v" ]; then CFG_SECRET="$v"; fi
   v="$(env_get TIZROPANEL_PUBLIC_HOST)";     if [ -n "$v" ]; then CFG_PUBLIC_HOST="$v"; fi
   v="$(env_get TIZROPANEL_API_TOKEN)";       if [ -n "$v" ]; then CFG_API_TOKEN="$v"; fi
-  # مسیر پایه و SSL ممکن است عمداً خالی باشند؛ مقدار .env ملاک است.
+  # The base path and SSL may intentionally be empty; the .env value wins.
   if [ -f "$ENV_FILE" ]; then
     CFG_BASE_PATH="$(env_get TIZROPANEL_BASE_PATH)"
     CFG_SSL_CERT="$(env_get TIZROPANEL_SSL_CERT)"
@@ -184,8 +184,8 @@ load_cfg() {
 write_env() {
   mkdir -p "$INSTALL_DIR"
   detect_platform
-  # پنل فقط روی systemd می‌تواند xray را با systemctl ری‌استارت کند؛
-  # روی OpenRC مقدار خالی یعنی «ری‌استارت خودکار خاموش» (دستی: tizropanel restart).
+  # The panel can only restart xray with systemctl on systemd;
+  # on OpenRC an empty value means "automatic restart off" (manually: tizropanel restart).
   local xray_service="xray"
   if [ "$SVC_MANAGER" != "systemd" ]; then xray_service=""; fi
   local tmp
@@ -225,12 +225,12 @@ is_installed() {
 
 require_installed() {
   if ! is_installed; then
-    die "TizroPanel نصب نیست. اول نصب کنید: sudo bash install.sh install"
+    die "TizroPanel is not installed. Install it first: sudo bash install.sh install"
   fi
 }
 
-# ---------- پلتفرم: توزیع، مدیر بسته، init ----------
-# فقط تشخیص (بدون خطا)؛ اعتبارسنجی و توقف در check_os است.
+# ---------- Platform: distro, package manager, init ----------
+# Detection only (no errors); validation and stopping happen in check_os.
 detect_platform() {
   if [ -r /etc/os-release ]; then
     OS_ID="$(. /etc/os-release; printf '%s' "${ID:-}")"
@@ -260,7 +260,7 @@ check_os() {
     ubuntu)
       case "$OS_VERSION" in
         20.04|22.04|24.04) ;;
-        *) say "⚠️ نسخه Ubuntu $OS_VERSION تست نشده (تست‌شده: 20.04/22.04/24.04)؛ ادامه می‌دهیم." ;;
+        *) say "⚠️ Ubuntu version $OS_VERSION is untested (tested: 20.04/22.04/24.04); continuing." ;;
       esac
       ;;
     debian|fedora|centos|rhel|almalinux|rocky|arch|archlinux|alpine) ;;
@@ -268,27 +268,27 @@ check_os() {
       case " $OS_ID_LIKE " in
         *" debian "*|*" ubuntu "*|*" rhel "*|*" fedora "*|*" arch "*) ;;
         *)
-          say "⚠️ سیستم‌عامل «${OS_ID:-نامشخص}» جزو موارد پشتیبانی‌شده نیست (Ubuntu/Debian/Fedora/CentOS/RHEL/AlmaLinux/Rocky/Arch/Alpine)."
-          if ! confirm "با این حال ادامه دهیم؟"; then die "لغو شد."; fi
+          say "⚠️ Operating system '${OS_ID:-unknown}' is not among the supported ones (Ubuntu/Debian/Fedora/CentOS/RHEL/AlmaLinux/Rocky/Arch/Alpine)."
+          if ! confirm "Continue anyway?"; then die "Cancelled."; fi
           ;;
       esac
       ;;
   esac
   if [ -z "$PKG_MANAGER" ]; then
-    die "هیچ مدیر بسته‌ای (apt/dnf/yum/pacman/apk) پیدا نشد."
+    die "No package manager (apt/dnf/yum/pacman/apk) was found."
   fi
   if [ "$OS_ID" = "alpine" ]; then
-    say "ℹ️ Alpine: سرویس‌ها با OpenRC اجرا می‌شوند (systemd نیست)؛ ری‌استارت خودکار Xray بعد از تغییر کانفیگ در پنل کار نمی‌کند و باید دستی «tizropanel restart» بزنید."
+    say "ℹ️ Alpine: services run with OpenRC (no systemd); automatic Xray restart after a config change in the panel does not work, so run 'tizropanel restart' manually."
   fi
   if [ -z "$SVC_MANAGER" ]; then
-    die "نه systemd پیدا شد نه OpenRC؛ روی این سیستم از Docker استفاده کنید (docker compose up -d)."
+    die "Neither systemd nor OpenRC was found; use Docker on this system (docker compose up -d)."
   fi
   if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled 2>/dev/null; then
-    say "⚠️ SELinux فعال است؛ اگر سرویس بالا نیامد، لاگ audit را بررسی کنید (ممکن است لازم شود پورت پنل با semanage برچسب بخورد)."
+    say "⚠️ SELinux is enabled; if the service does not come up, check the audit log (the panel port may need an semanage label)."
   fi
 }
 
-# نام بسته در هر توزیع (نام عمومی → نام واقعی)
+# Package name per distro (generic name -> real name)
 pkg_name() {
   local generic="$1"
   case "$PKG_MANAGER:$generic" in
@@ -312,7 +312,7 @@ pkg_installed() {
   esac
 }
 
-# نصب بسته‌ها با نام واقعی توزیع؛ EPEL روی خانواده RHEL برای certbot/fail2ban
+# Install packages by their real distro name; EPEL on the RHEL family for certbot/fail2ban
 pkg_install() {
   [ "$#" -gt 0 ] || return 0
   detect_platform
@@ -323,10 +323,10 @@ pkg_install() {
         case "$p" in
           certbot|certbot-dns-cloudflare|fail2ban)
             if ! pkg_installed epel-release; then
-              say "📦 فعال‌سازی EPEL (برای $p لازم است) ..."
+              say "📦 Enabling EPEL (needed for $p) ..."
               case "$PKG_MANAGER" in
-                dnf) dnf install -y epel-release || say "⚠️ نصب epel-release ناموفق بود؛ ادامه می‌دهیم." ;;
-                yum) yum install -y epel-release || say "⚠️ نصب epel-release ناموفق بود؛ ادامه می‌دهیم." ;;
+                dnf) dnf install -y epel-release || say "⚠️ Installing epel-release failed; continuing." ;;
+                yum) yum install -y epel-release || say "⚠️ Installing epel-release failed; continuing." ;;
               esac
             fi
             ;;
@@ -334,7 +334,7 @@ pkg_install() {
       done
       ;;
   esac
-  say "📦 نصب بسته‌ها ($PKG_MANAGER): $*"
+  say "📦 Installing packages ($PKG_MANAGER): $*"
   case "$PKG_MANAGER" in
     apt)
       # Ubuntu/Debian, tuned for small servers:
@@ -361,9 +361,9 @@ pkg_install() {
         if ! apt-get "${apt_opts[@]}" update; then
           if [ -z "$(find /var/lib/apt/lists -maxdepth 1 \
                         -name '*_Packages*' -print -quit 2>/dev/null)" ]; then
-            die "apt-get update ناموفق بود و فهرست بسته‌ای هم نیست؛ شبکه/مخزن اوبونتو را بررسی کنید."
+            die "apt-get update failed and there is no package list either; check the network/Ubuntu repository."
           fi
-          say "⚠️ apt-get update ناموفق بود؛ با فهرست موجود ادامه می‌دهیم."
+          say "⚠️ apt-get update failed; continuing with the existing list."
         fi
       fi
       local lean=1
@@ -383,11 +383,11 @@ pkg_install() {
     yum) yum install -y "$@" ;;
     pacman) pacman -Sy --noconfirm --needed "$@" ;;
     apk) apk add --no-cache "$@" ;;
-    *) die "مدیر بسته ناشناخته است." ;;
+    *) die "Unknown package manager." ;;
   esac
 }
 
-# ---------- سرویس‌ها: systemd یا OpenRC ----------
+# ---------- Services: systemd or OpenRC ----------
 svc_action() {
   local action="$1"; shift
   detect_platform
@@ -400,7 +400,7 @@ svc_action() {
     done
     return "$rc"
   else
-    err "مدیر سرویسی (systemd/OpenRC) پیدا نشد."
+    err "No service manager (systemd/OpenRC) was found."
     return 1
   fi
 }
@@ -449,12 +449,12 @@ svc_status() {
     local unit
     for unit in "$@"; do rc-service "$unit" status || true; done
   else
-    say "ℹ️ مدیر سرویسی پیدا نشد."
+    say "ℹ️ No service manager was found."
   fi
 }
 
 svc_logs() {
-  # $1 = follow یا خالی؛ بقیه = نام سرویس‌ها
+  # $1 = follow or empty; the rest = service names
   local follow="${1:-}"; shift
   detect_platform
   if [ "$SVC_MANAGER" = "systemd" ]; then
@@ -497,19 +497,19 @@ svc_is_enabled() {
 
 svc_state_label() {
   if svc_is_active "$1"; then
-    printf 'در حال اجرا'
+    printf 'Running'
   else
-    printf 'متوقف'
+    printf 'Stopped'
   fi
 }
 
 autostart_label() {
   if svc_is_enabled tizropanel && svc_is_enabled xray; then
-    printf 'فعال'
+    printf 'Enabled'
   elif svc_is_enabled tizropanel || svc_is_enabled xray; then
-    printf 'ناقص'
+    printf 'Partial'
   else
-    printf 'غیرفعال'
+    printf 'Disabled'
   fi
 }
 
@@ -532,9 +532,9 @@ autostart_label_en() {
   fi
 }
 
-# ---------- همگام‌سازی تنظیمات ذخیره‌شده پنل ----------
-# پنل هنگام شروع، overrideهای دیتابیس (پورت/مسیر/SSL) را روی .env اعمال
-# می‌کند؛ پس تغییر از منوی سرور باید هر دو جا را یکی نگه دارد.
+# ---------- Syncing the panel's saved settings ----------
+# On startup the panel applies the database overrides (port/path/SSL) over .env;
+# so a change from the server menu must keep both places in sync.
 panel_db_file() {
   printf '%s/panel.db' "$DATA_DIR"
 }
@@ -662,9 +662,9 @@ PY
   fix_panel_db_perms
 }
 
-# ---------- تصادفی، مسیر پایه، checksum ----------
+# ---------- Random, base path, checksum ----------
 rand_hex() {
-  # $1 = تعداد بایت
+  # $1 = number of bytes
   if command -v openssl >/dev/null 2>&1; then
     openssl rand -hex "$1"
   else
@@ -681,10 +681,10 @@ random_base_path() {
   printf '/%s' "$(rand_hex 8)"
 }
 
-# نرمال‌سازی مسیر پایه پنل: «/secret» یا خالی؛ نامعتبر = برگرداندن 1
+# Normalize the panel base path: "/secret" or empty; invalid = return 1
 normalize_base_path() {
   local p="$1"
-  # فقط فاصله‌های ابتدا/انتها حذف می‌شوند؛ فاصله وسط مسیر نامعتبر است.
+  # Only leading/trailing spaces are stripped; a space inside the path is invalid.
   p="${p#"${p%%[![:space:]]*}"}"
   p="${p%"${p##*[![:space:]]}"}"
   while [ "${p#/}" != "$p" ]; do p="${p#/}"; done
@@ -704,49 +704,96 @@ sha256_of() {
   fi
 }
 
-# راستی‌آزمایی sha256 فایل دانلودشده.
-# $1=فایل $2=آدرس فایل checksum (مثل .dgst یا .sha256؛ ممکن است نباشد)
-# $3=مقدار مورد انتظار از env (اختیاری؛ اگر باشد اجباری است)
-# checksum موجود ولی ناهمخوان = توقف؛ checksum ناموجود = هشدار و ادامه.
+
+# Public mirrors for downloading GitHub releases; only public files are fetched from them and
+# sha256 is still verified. Configurable via TIZROPANEL_GITHUB_MIRRORS (comma-separated);
+# the value none means the official address only.
+github_mirror_prefixes() {
+  local raw="${TIZROPANEL_GITHUB_MIRRORS:-https://gh-proxy.org/,https://gh-proxy.com/,https://ghfast.top/,https://ghproxy.net/,https://mirror.ghproxy.com/}"
+  if [ "$raw" = "none" ]; then return 0; fi
+  local IFS=',' item
+  for item in $raw; do
+    [ -n "$item" ] || continue
+    case "$item" in */) printf '%s\n' "$item" ;; *) printf '%s/\n' "$item" ;; esac
+  done
+}
+
+# Download a public GitHub file: official first, then mirrors; IPv4, resume of an
+# incomplete download (-C -) and retries. $1=destination $2=official address
+download_github_file() {
+  local dest="$1" url="$2" prefix candidate rc
+  local candidates=("$url")
+  while IFS= read -r prefix; do
+    [ -n "$prefix" ] && candidates+=("${prefix}${url}")
+  done < <(github_mirror_prefixes)
+  local i=0
+  for candidate in "${candidates[@]}"; do
+    i=$((i + 1))
+    if [ "$i" -gt 1 ]; then
+      say "↪️ Downloading from fallback source $((i - 1)) of $((${#candidates[@]} - 1)) ..."
+    fi
+    rc=0
+    curl -4 -fL --retry 5 --retry-all-errors --retry-delay 3 \
+      --connect-timeout 20 --speed-limit 1024 --speed-time 60 \
+      -C - -o "$dest" "$candidate" || rc=$?
+    if [ "$rc" -eq 0 ] && [ -s "$dest" ]; then return 0; fi
+    # Some mirrors do not accept Range/resume (curl 33); try the same
+    # source once from the beginning.
+    if [ "$rc" -eq 33 ]; then
+      rm -f "$dest"
+      if curl -4 -fL --retry 5 --retry-all-errors --retry-delay 3 \
+          --connect-timeout 20 --speed-limit 1024 --speed-time 60 \
+          -o "$dest" "$candidate" && [ -s "$dest" ]; then
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
+
+# Verify the sha256 of the downloaded file.
+# $1=file $2=checksum file address (e.g. .dgst or .sha256; may not exist)
+# $3=expected value from env (optional; if present it is mandatory)
+# checksum present but mismatched = stop; missing = warn and continue.
 verify_sha256() {
   local file="$1" checksum_url="${2:-}" expected="${3:-}" actual=""
   actual="$(sha256_of "$file")"
   if [ -n "$expected" ]; then
     if [ "$actual" != "$expected" ]; then
-      die "sha256 فایل دانلودشده با مقدار مورد انتظار یکی نیست (مورد انتظار: $expected ، واقعی: $actual)؛ نصب متوقف شد."
+      die "sha256 of the downloaded file does not match the expected value (expected: $expected, actual: $actual); installation stopped."
     fi
-    say "🔐 sha256 تأیید شد."
+    say "🔐 sha256 verified."
     return 0
   fi
   if [ -z "$checksum_url" ]; then
-    say "⚠️ checksum برای راستی‌آزمایی در دسترس نیست؛ بدون آن ادامه می‌دهیم."
+    say "⚠️ checksum is not available for verification; continuing without it."
     return 0
   fi
   local tmp sum=""
   tmp="$(mktemp)"
   TMP_DIRS+=("$tmp")
-  if ! curl -fsSL --max-time 30 -o "$tmp" "$checksum_url" 2>/dev/null; then
-    say "⚠️ فایل checksum دانلود نشد ($checksum_url)؛ بدون راستی‌آزمایی ادامه می‌دهیم."
+  if ! download_github_file "$tmp" "$checksum_url" >/dev/null 2>&1; then
+    say "⚠️ The checksum file could not be downloaded ($checksum_url); continuing without verification."
     return 0
   fi
-  # قالب .dgst گیت‌هاب Xray: «SHA2-256= <hex>»؛ قالب .sha256: «<hex>  نام»
+  # Xray GitHub .dgst format: 'SHA2-256= <hex>'; .sha256 format: '<hex>  name'
   sum="$(grep -i 'SHA2-256' "$tmp" | grep -oE '[0-9a-fA-F]{64}' | head -n 1 || true)"
   if [ -z "$sum" ]; then
     sum="$(grep -oE '[0-9a-fA-F]{64}' "$tmp" | head -n 1 || true)"
   fi
   if [ -z "$sum" ]; then
-    say "⚠️ در فایل checksum مقدار sha256 پیدا نشد؛ بدون راستی‌آزمایی ادامه می‌دهیم."
+    say "⚠️ No sha256 value was found in the checksum file; continuing without verification."
     return 0
   fi
   sum="$(printf '%s' "$sum" | tr 'A-F' 'a-f')"
   if [ "$actual" != "$sum" ]; then
-    die "sha256 فایل دانلودشده ناهمخوان است (checksum: $sum ، واقعی: $actual)؛ فایل خراب یا دستکاری‌شده است و نصب متوقف شد."
+    die "sha256 of the downloaded file does not match (checksum: $sum, actual: $actual); the file is corrupt or tampered with and installation stopped."
   fi
-  say "🔐 sha256 تأیید شد."
+  say "🔐 sha256 verified."
 }
 
-# آدرس asset از آخرین ریلیز (یا تگ مشخص) گیت‌هاب که با الگو جور است.
-# $1=owner/repo $2=الگوی grep -E $3=تگ (اختیاری)
+# Asset address from the latest GitHub release (or a given tag) matching the pattern.
+# $1=owner/repo $2=grep -E pattern $3=tag (optional)
 github_asset_url() {
   local repo="$1" pattern="$2" tag="${3:-}" api=""
   if [ -n "$tag" ]; then
@@ -762,9 +809,9 @@ github_asset_url() {
     | head -n 1 || true
 }
 
-# ---------- فایل نتیجه نصب ----------
-#  اطلاعات ورود بعد از نصب یک جا ذخیره می‌شود تا گم نشود.
-# رمز داخل آن است، پس chmod 600 و فقط root.
+# ---------- Install result file ----------
+#  Login details are saved in one place after installation so they are not lost.
+# It contains the password, so chmod 600 and only root.
 write_install_result() {
   mkdir -p "$INSTALL_DIR"
   local tmp xray_ver="" tuic_info=""
@@ -804,13 +851,13 @@ detect_arch() {
     x86_64|amd64)   XRAY_ARCH="64" ;;
     aarch64|arm64)  XRAY_ARCH="arm64-v8a" ;;
     armv7l|armv7*)  XRAY_ARCH="arm32-v7a" ;;
-    *) die "معماری «$m» پشتیبانی نمی‌شود (amd64/arm64/armv7)." ;;
+    *) die "Architecture '$m' is not supported (amd64/arm64/armv7)." ;;
   esac
 }
 
-# حاضر بودن واقعی یک پیش‌نیاز: برای بیشترشان خود دستور/فایل ملاک است،
-# نه ثبت dpkg؛ روی اوبونتوی مینیمال که python3/curl از قبل هست، apt
-# اصلاً صدا زده نمی‌شود و نصب چند دقیقه سریع‌تر می‌شود.
+# Whether a prerequisite is really present: for most of them the command/file itself
+# counts, not dpkg registration; on minimal Ubuntu where python3/curl already exist, apt
+# is never invoked at all and installation is minutes faster.
 package_present() {
   local generic="$1" real="$2"
   case "$generic" in
@@ -829,13 +876,13 @@ package_present() {
   esac
 }
 
-# نصب پیش‌نیازها؛ اگر همه حاضر باشند مدیر بسته اصلاً صدا زده نمی‌شود.
-# آرگومان‌ها = بسته‌های اضافه با نام عمومی (git / certbot / fail2ban / ...)
-# tzdata برای منطقه زمانی پنل لازم است (روی ایمیج مینیمال اوبونتو نیست).
+# Install prerequisites; if all are present the package manager is never invoked.
+# Arguments = extra packages by generic name (git / certbot / fail2ban / ...)
+# tzdata is needed for the panel timezone (absent on minimal Ubuntu images).
 ensure_packages() {
   detect_platform
   if [ -z "$PKG_MANAGER" ]; then
-    die "هیچ مدیر بسته‌ای (apt/dnf/yum/pacman/apk) پیدا نشد."
+    die "No package manager (apt/dnf/yum/pacman/apk) was found."
   fi
   local generic=(python3 curl unzip ca-certificates openssl iproute2 tzdata)
   local extra
@@ -850,7 +897,7 @@ ensure_packages() {
   fi
   if command -v python3 >/dev/null 2>&1; then
     if ! python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)'; then
-      die "Python 3.8 یا بالاتر لازم است."
+      die "Python 3.8 or higher is required."
     fi
   fi
 }
@@ -881,9 +928,9 @@ valid_port() {
   [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
 }
 
-# ---------- منبع فایل‌های پنل ----------
-# اگر کنار اسکریپت فایل‌ها هستند از همان‌ها استفاده می‌شود؛ اگر اسکریپت
-# از pipe اجرا شده (curl | bash) مخزن clone می‌شود.
+# ---------- Panel file source ----------
+# If the files sit next to the script they are used; if the script was
+# run from a pipe (curl | bash) the repository is cloned.
 source_repo_url() {
   local dir url=""
   if [ -n "${TIZROPANEL_REPO:-}" ]; then
@@ -912,23 +959,23 @@ valid_git_ref() {
 }
 
 clone_repo_ref() {
-  # $1 = branch/tag (خالی = پیش‌فرض مخزن)
-  # $2 = hard (خطا = توقف) | soft (خطا = برگرداندن 1)
+  # $1 = branch/tag (empty = repository default)
+  # $2 = hard (error = stop) | soft (error = return 1)
   local ref="${1:-}" mode="${2:-hard}" tmp repo
   repo="$(source_repo_url)"
   case "$repo" in
-    ""|-*) die "آدرس مخزن نامعتبر است؛ TIZROPANEL_REPO را درست تنظیم کنید." ;;
+    ""|-*) die "Invalid repository address; set TIZROPANEL_REPO correctly." ;;
   esac
   if [ -n "$ref" ] && ! valid_git_ref "$ref"; then
-    die "نام شاخه/برچسب نامعتبر است: $ref"
+    die "Invalid branch/tag name: $ref"
   fi
   ensure_packages git
   tmp="$(mktemp -d)"
   TMP_DIRS+=("$tmp")
   if [ -n "$ref" ]; then
-    say "⬇️ دریافت TizroPanel از $repo (شاخه/برچسب: $ref) ..."
+    say "⬇️ Fetching TizroPanel from $repo (branch/tag: $ref) ..."
   else
-    say "⬇️ دریافت TizroPanel از $repo ..."
+    say "⬇️ Fetching TizroPanel from $repo ..."
   fi
   local clone_args=(clone --depth 1)
   if [ -n "$ref" ]; then clone_args+=(--branch "$ref"); fi
@@ -940,13 +987,13 @@ clone_repo_ref() {
   fi
   if [ "$mode" = "soft" ]; then return 1; fi
   if [ -n "$ref" ]; then
-    die "دریافت شاخه/برچسب «$ref» از $repo ناموفق بود؛ وجود آن و آدرس TIZROPANEL_REPO را بررسی کنید."
+    die "Fetching branch/tag '$ref' from $repo failed; check that it exists and the TIZROPANEL_REPO address."
   fi
-  die "clone مخزن ناموفق بود: $repo — آدرس درست را با TIZROPANEL_REPO بدهید یا مخزن را دستی clone و از داخل آن نصب کنید."
+  die "clone of the repository failed: $repo — provide the correct address with TIZROPANEL_REPO or clone the repository manually and install from inside it."
 }
 
 clone_repo() {
-  # $1 = hard (خطا = توقف) | soft (خطا = برگرداندن 1)
+  # $1 = hard (error = stop) | soft (error = return 1)
   clone_repo_ref "" "${1:-hard}"
 }
 
@@ -959,21 +1006,21 @@ resolve_source() {
     SRC_DIR="$SCRIPT_DIR"
     return 0
   fi
-  # اجرای از داخل /opt/tizropanel (دستور tizropanel) یا از pipe: اول clone را
-  # امتحان کن تا آپدیت واقعاً نسخه جدید بیاورد؛ اگر نشد و نسخه نصب‌شده
-  # هست، با همان ادامه بده (مثلاً فقط Xray به‌روز و سرویس ری‌استارت شود).
+  # Running from inside /opt/tizropanel (the tizropanel command) or from a pipe: try the clone
+  # first so an update really brings a new version; if that fails and an installed version
+  # exists, continue with it (e.g. only Xray is updated and the service restarted).
   if clone_repo soft; then return 0; fi
   if [ -f "$INSTALL_DIR/panel.py" ]; then
-    say "⚠️ نسخه جدیدی از مخزن گرفته نشد؛ با فایل‌های فعلی $INSTALL_DIR ادامه می‌دهیم."
+    say "⚠️ No new version was fetched from the repository; continuing with the current files in $INSTALL_DIR."
     SRC_DIR="$INSTALL_DIR"
     return 0
   fi
-  die "فایل‌های پنل پیدا نشد و clone هم ناموفق بود ($REPO_URL). آدرس مخزن را با TIZROPANEL_REPO بدهید یا مخزن را دستی clone کنید."
+  die "Panel files were not found and cloning also failed ($REPO_URL). Provide the repository address with TIZROPANEL_REPO or clone the repository manually."
 }
 
-# پیش‌ساخت بایت‌کد پایتون (opt-1، هم‌خوان با PYTHONOPTIMIZE=1 در یونیت)
-# تا هر ری‌استارت پنل ~۶۰۰KB کد را از اول کامپایل نکند. /opt/tizropanel در
-# سندباکس systemd فقط‌خواندنی است، پس کش باید همین‌جا و با root ساخته شود.
+# Precompile Python bytecode (opt-1, matching PYTHONOPTIMIZE=1 in the unit)
+# so every panel restart does not recompile ~600KB of code. /opt/tizropanel is
+# read-only in the systemd sandbox, so the cache must be built here as root.
 precompile_panel() {
   command -v python3 >/dev/null 2>&1 || return 0
   rm -rf "$INSTALL_DIR/__pycache__" "$INSTALL_DIR/vendor/__pycache__" \
@@ -988,18 +1035,18 @@ precompile_panel() {
 
 copy_package() {
   if [ ! -f "$SRC_DIR/panel.py" ]; then
-    die "panel.py در منبع پیدا نشد: $SRC_DIR"
+    die "panel.py was not found in the source: $SRC_DIR"
   fi
   mkdir -p "$INSTALL_DIR" "$DATA_DIR"
   if [ "$SRC_DIR" = "$INSTALL_DIR" ]; then precompile_panel; return 0; fi
-  # .env و data/ دست نمی‌خورند تا آپدیت تنظیمات و داده را حفظ کند.
+  # .env and data/ are untouched so updates preserve settings and data.
   local f
   for f in panel.py demo.html README.md .env.example tizropanel.service xray.service LICENSE Dockerfile docker-compose.yml .dockerignore; do
     if [ -f "$SRC_DIR/$f" ]; then
       install -m 644 "$SRC_DIR/$f" "$INSTALL_DIR/$f"
     fi
   done
-  # کتابخانه QR (segno) داخل vendor/ همراه پنل نصب می‌شود.
+  # The QR library (segno) is installed with the panel inside vendor/.
   if [ -d "$SRC_DIR/vendor" ]; then
     mkdir -p "$INSTALL_DIR/vendor"
     cp -a "$SRC_DIR/vendor/." "$INSTALL_DIR/vendor/"
@@ -1013,8 +1060,8 @@ copy_package() {
 }
 
 # ---------- Xray-core ----------
-# $1 = نسخه (مثل v25.1.1 یا 25.1.1 یا latest)؛ خالی = TIZROPANEL_XRAY_VERSION
-# یا تنظیم ذخیره‌شده یا آخرین نسخه.
+# $1 = version (e.g. v25.1.1 or 25.1.1 or latest); empty = TIZROPANEL_XRAY_VERSION
+# or the saved setting or the latest version.
 download_xray() {
   detect_arch
   local version="${1:-}"
@@ -1028,7 +1075,7 @@ download_xray() {
     *)
       case "$version" in v*) ;; *) version="v$version" ;; esac
       case "$version" in
-        *[!A-Za-z0-9._-]*) die "نسخه Xray نامعتبر است: $version" ;;
+        *[!A-Za-z0-9._-]*) die "Invalid Xray version: $version" ;;
       esac
       url="https://github.com/XTLS/Xray-core/releases/download/${version}/Xray-linux-${XRAY_ARCH}.zip"
       ;;
@@ -1036,19 +1083,19 @@ download_xray() {
   local tmp
   tmp="$(mktemp -d)"
   TMP_DIRS+=("$tmp")
-  say "⬇️ دانلود Xray-core نسخه $version ($XRAY_ARCH) ..."
-  curl -fL --retry 3 --connect-timeout 15 -o "$tmp/xray.zip" "$url" \
-    || die "دانلود Xray-core ناموفق بود: $url"
-  # ریلیزهای Xray فایل .dgst کنار zip دارند؛ اگر بود sha256 چک می‌شود.
+  say "⬇️ Downloading Xray-core version $version ($XRAY_ARCH) ..."
+  download_github_file "$tmp/xray.zip" "$url" \
+    || die "❌ Downloading Xray-core from the official address and all fallback mirrors failed. Check the server internet or GitHub filtering and run the installation again; the incomplete download resumes automatically. Official address: $url"
+  # Xray releases have a .dgst file next to the zip; if present, sha256 is checked.
   verify_sha256 "$tmp/xray.zip" "${url}.dgst" "${TIZROPANEL_XRAY_SHA256:-}"
   unzip -o -q "$tmp/xray.zip" -d "$tmp/unzipped" \
-    || die "باز کردن فایل Xray-core ناموفق بود."
+    || die "Extracting the Xray-core file failed."
   if [ ! -f "$tmp/unzipped/xray" ]; then
-    die "فایل xray داخل بسته دانلودشده نیست."
+    die "The xray file is not inside the downloaded package."
   fi
   chmod +x "$tmp/unzipped/xray"
   if ! "$tmp/unzipped/xray" version >/dev/null 2>&1; then
-    die "باینری Xray دانلودشده روی این سرور اجرا نمی‌شود."
+    die "The downloaded Xray binary does not run on this server."
   fi
   if [ -f "$XRAY_BIN" ]; then
     cp -a "$XRAY_BIN" "$XRAY_BIN.bak"
@@ -1064,7 +1111,7 @@ download_xray() {
   say "✅ $("$XRAY_BIN" version 2>/dev/null | head -n 1)"
 }
 
-# ---------- کاربر و پوشه‌ها ----------
+# ---------- User and directories ----------
 create_user_and_dirs() {
   if ! id "$SERVICE_USER" >/dev/null 2>&1; then
     local shell="/usr/sbin/nologin"
@@ -1073,21 +1120,21 @@ create_user_and_dirs() {
     if command -v useradd >/dev/null 2>&1; then
       useradd --system --home-dir "$INSTALL_DIR" --shell "$shell" "$SERVICE_USER"
     elif command -v adduser >/dev/null 2>&1; then
-      # Alpine/BusyBox: useradd نیست.
+      # Alpine/BusyBox: useradd there is no useradd.
       if ! grep -q "^$SERVICE_USER:" /etc/group 2>/dev/null; then
         addgroup -S "$SERVICE_USER"
       fi
       adduser -S -D -H -h "$INSTALL_DIR" -s "$shell" -G "$SERVICE_USER" "$SERVICE_USER"
     else
-      die "نه useradd پیدا شد نه adduser؛ کاربر $SERVICE_USER را دستی بسازید."
+      die "Neither useradd nor adduser was found; create the $SERVICE_USER user manually."
     fi
-    say "👤 کاربر سیستمی $SERVICE_USER ساخته شد."
+    say "👤 System user $SERVICE_USER created."
   fi
   mkdir -p "$INSTALL_DIR" "$DATA_DIR"
   chmod 755 "$INSTALL_DIR"
   chown "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR"
   chmod 750 "$DATA_DIR"
-  # لاگ fail2ban از اول باشد تا پنل بتواند رویش بنویسد و jail خطا ندهد.
+  # The fail2ban log should exist from the start so the panel can write to it and the jail does not error.
   if [ ! -f "$FAIL2BAN_LOG" ]; then
     : > "$FAIL2BAN_LOG"
   fi
@@ -1103,10 +1150,10 @@ fix_data_perms() {
 
 # ---------- systemd ----------
 sandbox_supported() {
-  # سندباکس mount-namespace (PrivateTmp/ProtectSystem/...) روی سرورهای
-  # کانتینری (LXC/OpenVZ) با خطای 226/NAMESPACE سرویس را کرش‌لوپ می‌کند.
-  # یک بار با یک یونیت موقت تست می‌شود؛ اگر نشد، یونیت‌ها بدون سندباکس
-  # mount نوشته می‌شوند (کاربر محدود، NoNewPrivileges و UMask می‌مانند).
+  # The mount-namespace sandbox (PrivateTmp/ProtectSystem/...) crash-loops the service
+  # with error 226/NAMESPACE on container servers (LXC/OpenVZ).
+  # It is tested once with a temporary unit; if it fails, units are written without the mount
+  # mount sandbox (restricted user, NoNewPrivileges and UMask remain).
   case "$SANDBOX_MODE" in
     on) return 0 ;;
     off) return 1 ;;
@@ -1130,7 +1177,7 @@ sandbox_supported() {
   return 1
 }
 
-# اسکریپت OpenRC برای Alpine (systemd ندارد).
+# OpenRC script for Alpine (no systemd).
 write_openrc_unit() {
   local name="$1" desc="$2" command="$3" args="$4" workdir="$5" env_file="${6:-}"
   cat > "/etc/init.d/$name" <<EOF
@@ -1168,8 +1215,8 @@ EOF
 install_units() {
   detect_platform
   if [ "$SVC_MANAGER" = "openrc" ]; then
-    # توجه: روی OpenRC قابلیت CAP_NET_BIND_SERVICE نیست، پس اینباندهای
-    # زیر پورت 1024 با کاربر محدود بالا نمی‌آیند.
+    # Note: on OpenRC there is no CAP_NET_BIND_SERVICE, so inbounds
+    # below port 1024 do not come up with the restricted user.
     write_openrc_unit xray "Xray-core (managed by TizroPanel)" \
       "$XRAY_BIN" "run -config $XRAY_CONFIG" "$DATA_DIR"
     write_openrc_unit tizropanel "TizroPanel - Xray management panel" \
@@ -1180,7 +1227,7 @@ install_units() {
   for unit in xray tizropanel; do
     src="$INSTALL_DIR/$unit.service"
     if [ ! -f "$src" ]; then
-      die "فایل $unit.service در بسته نصب نیست."
+      die "File $unit.service is not in the install package."
     fi
     tmp="$(mktemp)"
     TMP_DIRS+=("$tmp")
@@ -1189,7 +1236,7 @@ install_units() {
     else
       if [ "$SANDBOX_WARNED" != "1" ]; then
         SANDBOX_WARNED=1
-        say "⚠️ سندباکس systemd روی این سرور کار نمی‌کند (سرور کانتینری؟)؛ سرویس‌ها بدون سندباکس mount اجرا می‌شوند تا پنل بالا بیاید."
+        say "⚠️ The systemd sandbox does not work on this server (container server?); services run without the mount sandbox so the panel comes up."
       fi
       grep -v -E '^(PrivateTmp|PrivateDevices|ProtectSystem|ProtectHome|ReadWritePaths|ProtectKernelTunables|ProtectKernelModules|ProtectControlGroups|ProtectHostname|ProtectClock|ProtectKernelLogs|RestrictRealtime)=' \
         "$src" > "$tmp" || true
@@ -1200,8 +1247,8 @@ install_units() {
   svc_daemon_reload
 }
 
-# پنل با کاربر tizropanel اجرا می‌شود ولی باید بتواند سرویس xray را بعد از
-# تغییر کانفیگ ری‌استارت کند؛ این اجازه با polkit داده می‌شود.
+# The panel runs as the tizropanel user but must be able to restart the xray service after
+# a config change; this permission is granted via polkit.
 install_polkit_rule() {
   detect_platform
   if [ "$SVC_MANAGER" != "systemd" ]; then return 0; fi
@@ -1219,8 +1266,8 @@ polkit.addRule(function(action, subject) {
 });
 EOF
   chmod 644 /etc/polkit-1/rules.d/49-tizropanel.rules
-  # polkit قدیمی (Ubuntu 20.04/22.04) فایل .pkla می‌خواند و محدودیت
-  # یونیت ندارد؛ روی آن نسخه‌ها این فایل لازم است تا ری‌استارت کار کند.
+  # polkit (old, Ubuntu 20.04/22.04) reads .pkla files and has no unit
+  # restriction; on those versions this file is needed for restart to work.
   if [ -d /etc/polkit-1/localauthority ] || [ ! -d /usr/share/polkit-1/rules.d ]; then
     mkdir -p /etc/polkit-1/localauthority/50-local.d
     cat > /etc/polkit-1/localauthority/50-local.d/49-tizropanel.pkla <<'EOF'
@@ -1246,7 +1293,7 @@ EOF
   chmod 755 /usr/local/bin/tizropanel
 }
 
-# اجرای CLI پنل با متغیرهای .env
+# Run the panel CLI with the variables of .env
 run_panel_cli() {
   (
     set -a
@@ -1257,17 +1304,17 @@ run_panel_cli() {
   )
 }
 
-# باز کردن پورت در فایروال فعال سرور: ufw (Ubuntu/Debian) یا
-# firewalld (Fedora/RHEL). روی Arch/Alpine فایروال پیش‌فرضی نیست.
+# Open a port in the server's active firewall: ufw (Ubuntu/Debian) or
+# firewalld (Fedora/RHEL). Arch/Alpine have no default firewall.
 firewall_allow() {
   local port="$1" proto="${2:-tcp}"
   if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
     ufw allow "$port/$proto" >/dev/null 2>&1 || true
-    say "🧱 پورت $port/$proto در ufw باز شد."
+    say "🧱 Port $port/$proto opened in ufw."
   elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
     firewall-cmd --permanent --add-port="$port/$proto" >/dev/null 2>&1 || true
     firewall-cmd --reload >/dev/null 2>&1 || true
-    say "🧱 پورت $port/$proto در firewalld باز شد."
+    say "🧱 Port $port/$proto opened in firewalld."
   fi
 }
 
@@ -1292,7 +1339,7 @@ verify_services() {
   for unit in xray tizropanel; do
     if ! svc_is_active "$unit"; then
       ok=0
-      err "سرویس $unit بالا نیامد. آخرین لاگ‌ها:"
+      err "Service $unit did not come up. Latest logs:"
       if [ "$SVC_MANAGER" = "systemd" ]; then
         journalctl -u "$unit" -n 30 --no-pager 2>/dev/null || true
       elif [ -f "/var/log/$unit.log" ]; then
@@ -1306,12 +1353,12 @@ verify_services() {
 panel_url() {
   local host="$CFG_PUBLIC_HOST" scheme="http"
   if [ -z "$host" ]; then host="$(detect_public_ip)"; fi
-  if [ -z "$host" ]; then host="<IP-سرور>"; fi
+  if [ -z "$host" ]; then host="<IP-server>"; fi
   if [ -n "$CFG_SSL_CERT" ]; then scheme="https"; fi
   printf '%s://%s:%s%s' "$scheme" "$host" "$CFG_PORT" "$CFG_BASE_PATH"
 }
 
-# ---------- پرامپت‌های نصب ----------
+# ---------- Install prompts ----------
 PASSWORD_GENERATED=0
 PASSWORD_CHANGED=0
 ADMIN_CHANGED=0
@@ -1321,28 +1368,28 @@ prompt_install_config() {
   if is_installed; then
     existing=1
     load_cfg
-    say "ℹ️ نصب موجود پیدا شد؛ تنظیمات فعلی پیش‌فرض هستند و داده‌ها حفظ می‌شوند."
+    say "ℹ️ Existing installation found; current settings are the defaults and data is preserved."
   fi
 
-  # پورت
+  # Port
   if [ -n "${TIZROPANEL_PORT:-}" ]; then
     CFG_PORT="$TIZROPANEL_PORT"
-    if ! valid_port "$CFG_PORT"; then die "TIZROPANEL_PORT نامعتبر است: $CFG_PORT"; fi
+    if ! valid_port "$CFG_PORT"; then die "TIZROPANEL_PORT is invalid: $CFG_PORT"; fi
   else
     local p=""
     while true; do
-      read_input p "پورت پنل [$CFG_PORT]: " || die "ورودی بسته شد؛ نصب لغو شد."
+      read_input p "Panel port [$CFG_PORT]: " || die "Input closed; installation cancelled."
       if [ -z "$p" ]; then p="$CFG_PORT"; fi
       if ! valid_port "$p"; then
-        say "⚠️ پورت باید عددی بین 1 تا 65535 باشد."
+        say "⚠️ The port must be a number between 1 and 65535."
         continue
       fi
       if [ "$p" -lt 1024 ]; then
-        say "⚠️ پنل با کاربر محدود اجرا می‌شود و پورت زیر 1024 را نمی‌تواند بگیرد؛ پورت بالاتری انتخاب کنید."
+        say "⚠️ The panel runs as a restricted user and cannot bind a port below 1024; choose a higher port."
         continue
       fi
       if port_in_use "$p" && ! { [ "$existing" = "1" ] && [ "$p" = "$CFG_PORT" ]; }; then
-        say "⚠️ پورت $p در حال استفاده است؛ پورت دیگری انتخاب کنید."
+        say "⚠️ Port $p is in use; choose another port."
         continue
       fi
       CFG_PORT="$p"
@@ -1350,13 +1397,13 @@ prompt_install_config() {
     done
   fi
 
-  # نام کاربری و رمز تصادفی () با TIZROPANEL_RANDOM_CREDENTIALS=1
+  # Random username and password with TIZROPANEL_RANDOM_CREDENTIALS=1
   local random_creds=0
   if [ "${TIZROPANEL_RANDOM_CREDENTIALS:-}" = "1" ] || [ "${TIZROPANEL_RANDOM_ADMIN:-}" = "1" ]; then
     random_creds=1
   fi
 
-  # نام کاربری مدیر
+  # Admin username
   if [ -n "${TIZROPANEL_ADMIN_USER:-}" ]; then
     CFG_ADMIN_USER="$TIZROPANEL_ADMIN_USER"
     ADMIN_CHANGED=1
@@ -1366,11 +1413,11 @@ prompt_install_config() {
   else
     local u=""
     while true; do
-      read_input u "نام کاربری مدیر [$CFG_ADMIN_USER] (random = تصادفی): " || die "ورودی بسته شد؛ نصب لغو شد."
+      read_input u "Admin username [$CFG_ADMIN_USER] (random = random): " || die "Input closed; installation cancelled."
       if [ -z "$u" ]; then u="$CFG_ADMIN_USER"; fi
       if [ "$u" = "random" ]; then u="$(random_admin_user)"; fi
       case "$u" in
-        *[!A-Za-z0-9_.-]*) say "⚠️ نام کاربری فقط حرف/عدد و _ . - می‌تواند داشته باشد."; continue ;;
+        *[!A-Za-z0-9_.-]*) say "⚠️ The username may only contain letters/digits and _ . -."; continue ;;
       esac
       if [ "$u" != "$CFG_ADMIN_USER" ]; then ADMIN_CHANGED=1; fi
       CFG_ADMIN_USER="$u"
@@ -1378,7 +1425,7 @@ prompt_install_config() {
     done
   fi
 
-  # رمز مدیر
+  # Admin password
   PASSWORD_GENERATED=0
   PASSWORD_CHANGED=0
   if [ "$random_creds" = "1" ] && [ -z "${TIZROPANEL_ADMIN_PASSWORD:-}" ]; then
@@ -1392,9 +1439,9 @@ prompt_install_config() {
     local pw="" pw2=""
     while true; do
       if [ "$existing" = "1" ]; then
-        read_secret pw "رمز مدیر (خالی = حفظ رمز فعلی): " || die "ورودی بسته شد؛ نصب لغو شد."
+        read_secret pw "Admin password (empty = keep current password): " || die "Input closed; installation cancelled."
       else
-        read_secret pw "رمز مدیر (خالی = ساخت رمز تصادفی): " || die "ورودی بسته شد؛ نصب لغو شد."
+        read_secret pw "Admin password (empty = generate a random password): " || die "Input closed; installation cancelled."
       fi
       if [ -z "$pw" ]; then
         if [ "$existing" = "1" ]; then
@@ -1405,9 +1452,9 @@ prompt_install_config() {
         PASSWORD_CHANGED=1
         break
       fi
-      read_secret pw2 "تکرار رمز مدیر: " || die "ورودی بسته شد؛ نصب لغو شد."
+      read_secret pw2 "Repeat admin password: " || die "Input closed; installation cancelled."
       if [ "$pw" != "$pw2" ]; then
-        say "⚠️ دو رمز یکی نیستند؛ دوباره تلاش کنید."
+        say "⚠️ The two passwords do not match; try again."
         continue
       fi
       CFG_ADMIN_PASSWORD="$pw"
@@ -1416,53 +1463,53 @@ prompt_install_config() {
     done
   fi
 
-  # هاست عمومی (برای لینک اشتراک)
+  # Public host (for the subscription link)
   if [ -n "${TIZROPANEL_PUBLIC_HOST:-}" ]; then
     CFG_PUBLIC_HOST="$TIZROPANEL_PUBLIC_HOST"
   else
     local detected h=""
     detected="$(detect_public_ip)"
     if [ -z "$CFG_PUBLIC_HOST" ]; then CFG_PUBLIC_HOST="$detected"; fi
-    read_input h "دامنه یا IP عمومی برای لینک اشتراک [$CFG_PUBLIC_HOST]: " || die "ورودی بسته شد؛ نصب لغو شد."
+    read_input h "Public domain or IP for the subscription link [$CFG_PUBLIC_HOST]: " || die "Input closed; installation cancelled."
     if [ -n "$h" ]; then CFG_PUBLIC_HOST="$h"; fi
   fi
 
-  # مسیر پایه پنل (پنل زیر /<مسیر تصادفی> باز می‌شود)
+  # Panel base path (the panel opens under /<random path>)
   if [ -n "${TIZROPANEL_BASE_PATH:-}" ]; then
     if [ "$TIZROPANEL_BASE_PATH" = "random" ]; then
       CFG_BASE_PATH="$(random_base_path)"
     else
       CFG_BASE_PATH="$(normalize_base_path "$TIZROPANEL_BASE_PATH")" \
-        || die "TIZROPANEL_BASE_PATH نامعتبر است (فقط حرف/عدد و _ -): $TIZROPANEL_BASE_PATH"
+        || die "TIZROPANEL_BASE_PATH is invalid (only letters/digits and _ -): $TIZROPANEL_BASE_PATH"
     fi
   elif [ "${TIZROPANEL_RANDOM_BASE_PATH:-}" = "1" ]; then
     CFG_BASE_PATH="$(random_base_path)"
   elif [ "$existing" = "0" ] && [ -t 0 ]; then
-    # فقط در نصب تعاملی پرسیده می‌شود تا نصب اسکریپتی/pipe نشکند.
+    # Only asked in interactive installs so scripted/pipe installs do not break.
     local bp=""
     while true; do
-      read_input bp "مسیر پایه پنل (خالی = بدون مسیر، random = تصادفی، یا مسیر دلخواه): " \
-        || die "ورودی بسته شد؛ نصب لغو شد."
+      read_input bp "Panel base path (empty = no path, random = random, or a custom path): " \
+        || die "Input closed; installation cancelled."
       if [ "$bp" = "random" ]; then
         CFG_BASE_PATH="$(random_base_path)"
         break
       fi
       if CFG_BASE_PATH="$(normalize_base_path "$bp")"; then break; fi
-      say "⚠️ مسیر فقط حرف/عدد و _ - می‌تواند داشته باشد (بدون / وسط)."
+      say "⚠️ The path may only contain letters/digits and _ - (no / inside)."
     done
   fi
 
-  # SSL و نسخه Xray از env (اجرای certbot بعد از بالا آمدن سرویس‌هاست)
+  # SSL and Xray version from env (certbot runs after the services come up)
   if [ -n "${TIZROPANEL_SSL_CERT:-}" ]; then CFG_SSL_CERT="$TIZROPANEL_SSL_CERT"; fi
   if [ -n "${TIZROPANEL_SSL_KEY:-}" ]; then CFG_SSL_KEY="$TIZROPANEL_SSL_KEY"; fi
   if [ -n "${TIZROPANEL_XRAY_VERSION:-}" ]; then CFG_XRAY_VERSION="$TIZROPANEL_XRAY_VERSION"; fi
 
-  # کلیدها: موجود حفظ، نبود ساخت
+  # Keys: keep existing ones, create missing ones
   if [ -z "$CFG_SECRET" ]; then CFG_SECRET="$(rand_hex 32)"; fi
   if [ -z "$CFG_API_TOKEN" ]; then CFG_API_TOKEN="$(rand_hex 24)"; fi
 }
 
-# ---------- عملیات ----------
+# ---------- Operations ----------
 do_install() {
   need_root
   check_os
@@ -1487,57 +1534,57 @@ do_install() {
   svc_action restart tizropanel
   ufw_allow_port "$CFG_PORT"
   if ! verify_services; then
-    die "نصب انجام شد ولی سرویس‌ها بالا نیامدند؛ لاگ بالا را بررسی کنید (tizropanel logs)."
+    die "Installation finished but the services did not come up; check the log above (tizropanel logs)."
   fi
-  # گزینه‌های اضافه از env؛ خطایشان نصب اصلی را خراب نمی‌کند.
+  # Extra options from env; their failure does not break the main installation.
   if [ -n "${TIZROPANEL_SSL_DOMAIN:-}" ] && [ -z "$CFG_SSL_CERT" ]; then
     ssl_certbot "$TIZROPANEL_SSL_DOMAIN" "${TIZROPANEL_SSL_EMAIL:-}" \
-      || say "⚠️ گرفتن گواهی SSL ناموفق بود؛ بعداً با «tizropanel ssl» دوباره تلاش کنید."
+      || say "⚠️ Obtaining the SSL certificate failed; try again later with 'tizropanel ssl'."
   elif [ "${TIZROPANEL_SSL_SELF_SIGNED:-}" = "1" ] && [ -z "$CFG_SSL_CERT" ]; then
     ssl_self_signed "$CFG_PUBLIC_HOST" \
-      || say "⚠️ ساخت گواهی self-signed ناموفق بود."
+      || say "⚠️ Creating the self-signed certificate failed."
   fi
   if [ "${TIZROPANEL_FAIL2BAN:-}" = "1" ]; then
-    install_fail2ban || say "⚠️ نصب fail2ban ناموفق بود؛ بعداً با «tizropanel fail2ban» تلاش کنید."
+    install_fail2ban || say "⚠️ Installing fail2ban failed; try later with 'tizropanel fail2ban'."
   fi
   case ",${TIZROPANEL_SIDECARS:-}," in
-    *,tuic,*) install_tuic || say "⚠️ نصب tuic-server ناموفق بود." ;;
+    *,tuic,*) install_tuic || say "⚠️ Installing tuic-server failed." ;;
   esac
   if [ "${TIZROPANEL_INSTALL_TUIC:-}" = "1" ]; then
-    install_tuic || say "⚠️ نصب tuic-server ناموفق بود."
+    install_tuic || say "⚠️ Installing tuic-server failed."
   fi
   case ",${TIZROPANEL_SIDECARS:-}," in
-    *,amneziawg,*|*,awg,*) install_amneziawg || say "⚠️ نصب AmneziaWG کامل نشد (توضیح بالا)." ;;
+    *,amneziawg,*|*,awg,*) install_amneziawg || say "⚠️ AmneziaWG installation did not complete (see explanation above)." ;;
   esac
   if [ "${TIZROPANEL_INSTALL_AMNEZIAWG:-}" = "1" ]; then
-    install_amneziawg || say "⚠️ نصب AmneziaWG کامل نشد (توضیح بالا)."
+    install_amneziawg || say "⚠️ AmneziaWG installation did not complete (see explanation above)."
   fi
   write_install_result
   say ""
-  say "🎉 نصب TizroPanel تمام شد!"
+  say "🎉 TizroPanel installation finished!"
   say "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  say "🌐 آدرس پنل:  $(panel_url)"
-  say "👤 نام کاربری: $CFG_ADMIN_USER"
+  say "🌐 Panel address:  $(panel_url)"
+  say "👤 Username: $CFG_ADMIN_USER"
   if [ "$PASSWORD_GENERATED" = "1" ] || [ "$PASSWORD_CHANGED" = "1" ]; then
-    say "🔑 رمز عبور:   $CFG_ADMIN_PASSWORD"
+    say "🔑 Password:   $CFG_ADMIN_PASSWORD"
   else
-    say "🔑 رمز عبور:   همان رمز قبلی حفظ شد."
+    say "🔑 Password:   the previous password was kept."
   fi
   if [ -n "$CFG_BASE_PATH" ]; then
-    say "🛣 مسیر پایه:  $CFG_BASE_PATH (بدون این مسیر پنل باز نمی‌شود)"
+    say "🛣 Base path:  $CFG_BASE_PATH (the panel does not open without this path)"
   fi
-  say "🧩 توکن API:   $CFG_API_TOKEN"
-  say "📄 نتیجه نصب:  $RESULT_FILE (اطلاعات ورود؛ chmod 600)"
-  say "🛠 مدیریت:     دستور tizropanel (منو) یا tizropanel help"
+  say "🧩 Token API:   $CFG_API_TOKEN"
+  say "📄 Install result:  $RESULT_FILE (login details; chmod 600)"
+  say "🛠 Management:     the tizropanel command (menu) or tizropanel help"
   say "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  say "قدم بعدی: وارد پنل شوید، یک اینباند بسازید، کلاینت اضافه کنید و لینک اشتراک را بردارید."
-  say "توجه: پورت اینباندهایی که می‌سازید را هم در فایروال سرور باز کنید."
+  say "Next step: log in to the panel, create an inbound, add a client and copy the subscription link."
+  say "Note: also open the ports of the inbounds you create in the server firewall."
 }
 
 do_backup() {
   need_root
   if [ ! -d "$INSTALL_DIR" ]; then
-    die "پوشه $INSTALL_DIR نیست؛ چیزی برای بکاپ نیست."
+    die "Directory $INSTALL_DIR does not exist; there is nothing to back up."
   fi
   mkdir -p "$BACKUP_DIR"
   chmod 700 "$BACKUP_DIR"
@@ -1548,11 +1595,11 @@ do_backup() {
   if [ -f "$ENV_FILE" ]; then items+=(.env); fi
   if [ -f "$RESULT_FILE" ]; then items+=(install-result.env); fi
   if [ "${#items[@]}" -eq 0 ]; then
-    die "داده یا .env برای بکاپ پیدا نشد."
+    die "No data or .env was found to back up."
   fi
   tar -czf "$BACKUP_FILE" -C "$INSTALL_DIR" "${items[@]}"
   chmod 600 "$BACKUP_FILE"
-  say "💾 بکاپ ساخته شد: $BACKUP_FILE"
+  say "💾 Backup created: $BACKUP_FILE"
 }
 
 UPDATE_BACKUP_FILE=""
@@ -1567,13 +1614,13 @@ prepare_update() {
 }
 
 finish_update() {
-  local label="${1:-پایدار}" backup_path="$UPDATE_BACKUP_FILE"
+  local label="${1:-stable}" backup_path="$UPDATE_BACKUP_FILE"
   copy_package
   load_cfg
   download_xray
   create_user_and_dirs
-  # .env با کلیدهای جدید (مسیر پایه/SSL/fail2ban) بازنویسی می‌شود؛
-  # مقادیر موجود حفظ می‌شوند.
+  # .env is rewritten with the new keys (base path/SSL/fail2ban);
+  # existing values are preserved.
   write_env
   fix_data_perms
   install_units
@@ -1586,16 +1633,16 @@ finish_update() {
   svc_action restart tizropanel || true
   if verify_services; then
     write_install_result
-    say "✅ به‌روزرسانی ($label) تمام شد. بکاپ قبل از آپدیت: $backup_path"
+    say "✅ Update ($label) finished. Pre-update backup: $backup_path"
   else
-    err "بعد از آپدیت سرویس‌ها بالا نیامدند."
+    err "The services did not come up after the update."
     if [ -f "$XRAY_BIN.bak" ]; then
-      say "↩️ برگرداندن باینری قبلی Xray ..."
+      say "↩️ Restoring the previous binary of Xray ..."
       install -m 755 "$XRAY_BIN.bak" "$XRAY_BIN"
       svc_action restart xray || true
     fi
-    say "برای برگرداندن داده و تنظیمات: tar -xzf $backup_path -C $INSTALL_DIR"
-    say "سپس: tizropanel restart"
+    say "To restore data and settings: tar -xzf $backup_path -C $INSTALL_DIR"
+    say "Then: tizropanel restart"
     exit 1
   fi
 }
@@ -1603,22 +1650,22 @@ finish_update() {
 do_update() {
   prepare_update
   resolve_source
-  finish_update "پایدار"
+  finish_update "stable"
 }
 
 do_update_dev() {
   local branch="${1:-${TIZROPANEL_DEV_BRANCH:-dev}}"
   if ! valid_git_ref "$branch"; then
-    die "نام شاخه توسعه نامعتبر است: $branch"
+    die "Invalid development branch name: $branch"
   fi
-  say "🧪 کانال توسعه ممکن است ناپایدار باشد؛ قبل از نصب بکاپ گرفته می‌شود."
-  if ! confirm "به‌روزرسانی از شاخه «$branch» انجام شود؟"; then
-    say "لغو شد."
+  say "🧪 The development channel may be unstable; a backup is taken before installation."
+  if ! confirm "Update from branch '$branch'?"; then
+    say "Cancelled."
     return 0
   fi
   prepare_update
   clone_repo_ref "$branch" hard
-  finish_update "کانال توسعه: $branch"
+  finish_update "development channel: $branch"
 }
 
 do_update_menu() {
@@ -1627,17 +1674,17 @@ do_update_menu() {
   ensure_packages
   resolve_source
   if [ ! -f "$SRC_DIR/install.sh" ]; then
-    die "install.sh در منبع پیدا نشد: $SRC_DIR"
+    die "install.sh was not found in the source: $SRC_DIR"
   fi
   bash -n "$SRC_DIR/install.sh" \
-    || die "نسخه تازه منو خطای نحوی دارد و جایگزین نشد."
+    || die "The new menu version has a syntax error and was not replaced."
   local target=""
   if is_installed; then
     target="$INSTALL_DIR/install.sh"
   elif [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
     target="$SCRIPT_PATH"
   else
-    die "اول تیزرو‌پنل را نصب کنید تا منوی مدیریت روی سرور ثبت شود."
+    die "Install TizroPanel first so the management menu is registered on the server."
   fi
   if [ "$SRC_DIR/install.sh" != "$target" ]; then
     mkdir -p "$BACKUP_DIR"
@@ -1648,13 +1695,13 @@ do_update_menu() {
     fi
     install -m 755 "$SRC_DIR/install.sh" "$target"
   else
-    say "ℹ️ منبع تازه‌ای از مخزن گرفته نشد؛ منوی فعلی دوباره ثبت می‌شود."
+    say "ℹ️ No fresh source was fetched from the repository; the current menu is re-registered."
   fi
   if is_installed; then
     install_tizropanel_command
   fi
-  say "✅ منوی مدیریت تازه شد: $target"
-  say "   اجرای بعدی: tizropanel"
+  say "✅ Management menu updated: $target"
+  say "   Next run: tizropanel"
 }
 
 do_legacy() {
@@ -1662,33 +1709,33 @@ do_legacy() {
   need_root
   require_installed
   if [ -z "$ref" ]; then
-    say "🕰 نسخه قدیمی‌تر تیزرو"
-    say " 1) نصب شاخه/برچسب قدیمی‌تر پنل از مخزن"
-    say " 2) انتخاب نسخه قدیمی‌تر هسته Xray"
-    say " 0) بازگشت"
-    read_input choice "انتخاب کنید: " || return 0
+    say "🕰 Older Tizro version"
+    say " 1) Install an older panel branch/tag from the repository"
+    say " 2) Choose an older core version Xray"
+    say " 0) Back"
+    read_input choice "Choose: " || return 0
     case "$choice" in
       1)
-        read_input ref "نام برچسب یا شاخه قدیمی (مثل v1.0.0): " \
-          || die "ورودی بسته شد؛ لغو شد."
+        read_input ref "Older tag or branch name (e.g. v1.0.0): " \
+          || die "Input closed; cancelled."
         ;;
       2) do_xray_version ""; return $? ;;
       0) return 0 ;;
-      *) say "⚠️ انتخاب نامعتبر است."; return 0 ;;
+      *) say "⚠️ Invalid choice."; return 0 ;;
     esac
   fi
   if ! valid_git_ref "$ref"; then
-    die "نام برچسب/شاخه نامعتبر است: $ref"
+    die "Invalid tag/branch name: $ref"
   fi
-  say "⚠️ برگشت به نسخه قدیمی‌تر ممکن است با دیتابیس فعلی سازگار نباشد."
-  say "   قبل از نصب بکاپ کامل گرفته می‌شود تا راه برگشت داشته باشید."
-  if ! confirm_strict "نسخه «$ref» نصب شود؟"; then
-    say "لغو شد."
+  say "⚠️ Rolling back to an older version may be incompatible with the current database."
+  say "   A full backup is taken before installation so you have a way back."
+  if ! confirm_strict "Install version '$ref'?"; then
+    say "Cancelled."
     return 0
   fi
   prepare_update
   clone_repo_ref "$ref" hard
-  finish_update "نسخه قدیمی‌تر: $ref"
+  finish_update "older version: $ref"
 }
 
 do_uninstall() {
@@ -1696,8 +1743,8 @@ do_uninstall() {
   require_installed
   load_cfg
   local port="$CFG_PORT"
-  if ! confirm "TizroPanel حذف شود؟ (سرویس‌ها و دستور tizropanel برداشته می‌شوند)"; then
-    say "لغو شد."
+  if ! confirm "TizroPanel uninstall? (services and the tizropanel command will be removed)"; then
+    say "Cancelled."
     return 0
   fi
   svc_action stop tizropanel xray >/dev/null 2>&1 || true
@@ -1714,25 +1761,25 @@ do_uninstall() {
   if [ -f /etc/fail2ban/jail.d/tizropanel.conf ]; then
     remove_fail2ban_config
     svc_action restart fail2ban >/dev/null 2>&1 || true
-    say "ℹ️ jail مربوط به TizroPanel از fail2ban برداشته شد (خود fail2ban حذف نشد)."
+    say "ℹ️ jail for TizroPanel was removed from fail2ban (fail2ban itself was not removed)."
   fi
   svc_daemon_reload || true
-  say "ℹ️ باینری‌های جانبی (tuic-server/amneziawg) و گواهی‌های SSL حذف نشدند." 
+  say "ℹ️ Sidecar binaries (tuic-server/amneziawg) and SSL certificates were not removed." 
   ufw_delete_port "$port"
-  if confirm_strict "داده‌ها و تنظیمات ($INSTALL_DIR) هم کامل حذف شوند؟"; then
+  if confirm_strict "Also completely delete data and settings ($INSTALL_DIR)?"; then
     rm -rf "$INSTALL_DIR"
-    say "🗑 داده‌ها حذف شدند."
+    say "🗑 Data deleted."
   else
-    say "📁 داده‌ها و تنظیمات در $INSTALL_DIR حفظ شدند (برای نصب دوباره کافی است دوباره نصب کنید)."
+    say "📁 Data and settings were kept in $INSTALL_DIR (to reinstall, just install again)."
   fi
-  if confirm_strict "باینری Xray ($XRAY_BIN و $XRAY_SHARE_DIR) هم حذف شود؟"; then
+  if confirm_strict "Also delete the Xray binary ($XRAY_BIN and $XRAY_SHARE_DIR)?"; then
     rm -f "$XRAY_BIN" "$XRAY_BIN.bak"
     rm -rf "$XRAY_SHARE_DIR"
-    say "🗑 Xray حذف شد."
+    say "🗑 Xray deleted."
   else
-    say "ℹ️ باینری Xray و کاربر سیستمی $SERVICE_USER باقی ماندند."
+    say "ℹ️ The Xray binary and the $SERVICE_USER system user remain."
   fi
-  say "✅ حذف TizroPanel تمام شد."
+  say "✅ TizroPanel uninstall finished."
 }
 
 do_change() {
@@ -1743,15 +1790,15 @@ do_change() {
   local p="" u="" pw="" pw2=""
 
   while true; do
-    read_input p "پورت جدید پنل (خالی = حفظ $CFG_PORT): " || die "ورودی بسته شد؛ لغو شد."
+    read_input p "New panel port (empty = keep $CFG_PORT): " || die "Input closed; cancelled."
     if [ -z "$p" ]; then break; fi
-    if ! valid_port "$p"; then say "⚠️ پورت نامعتبر است."; continue; fi
+    if ! valid_port "$p"; then say "⚠️ Invalid port."; continue; fi
     if [ "$p" -lt 1024 ]; then
-      say "⚠️ پنل پورت زیر 1024 را نمی‌تواند بگیرد؛ پورت بالاتری انتخاب کنید."
+      say "⚠️ The panel cannot bind a port below 1024; choose a higher port."
       continue
     fi
     if [ "$p" != "$CFG_PORT" ] && port_in_use "$p"; then
-      say "⚠️ پورت $p در حال استفاده است."
+      say "⚠️ Port $p is in use."
       continue
     fi
     CFG_PORT="$p"
@@ -1759,20 +1806,20 @@ do_change() {
   done
 
   while true; do
-    read_input u "نام کاربری مدیر (خالی = حفظ $CFG_ADMIN_USER): " || die "ورودی بسته شد؛ لغو شد."
+    read_input u "Admin username (empty = keep $CFG_ADMIN_USER): " || die "Input closed; cancelled."
     if [ -z "$u" ]; then break; fi
     case "$u" in
-      *[!A-Za-z0-9_.-]*) say "⚠️ نام کاربری نامعتبر است."; continue ;;
+      *[!A-Za-z0-9_.-]*) say "⚠️ Invalid username."; continue ;;
     esac
     CFG_ADMIN_USER="$u"
     break
   done
 
   while true; do
-    read_secret pw "رمز جدید مدیر (خالی = حفظ رمز فعلی): " || die "ورودی بسته شد؛ لغو شد."
+    read_secret pw "New admin password (empty = keep current password): " || die "Input closed; cancelled."
     if [ -z "$pw" ]; then break; fi
-    read_secret pw2 "تکرار رمز جدید: " || die "ورودی بسته شد؛ لغو شد."
-    if [ "$pw" != "$pw2" ]; then say "⚠️ دو رمز یکی نیستند."; continue; fi
+    read_secret pw2 "Repeat new password: " || die "Input closed; cancelled."
+    if [ "$pw" != "$pw2" ]; then say "⚠️ The two passwords do not match."; continue; fi
     CFG_ADMIN_PASSWORD="$pw"
     PASSWORD_CHANGED=1
     break
@@ -1783,18 +1830,18 @@ do_change() {
       CFG_BASE_PATH="$(random_base_path)"
     else
       CFG_BASE_PATH="$(normalize_base_path "$TIZROPANEL_BASE_PATH")" \
-        || die "TIZROPANEL_BASE_PATH نامعتبر است: $TIZROPANEL_BASE_PATH"
+        || die "TIZROPANEL_BASE_PATH is invalid: $TIZROPANEL_BASE_PATH"
     fi
   elif [ -t 0 ]; then
     local bp=""
     while true; do
-      read_input bp "مسیر پایه پنل (خالی = حفظ «${CFG_BASE_PATH:-بدون مسیر}»، random = تصادفی، - = حذف مسیر): " \
-        || die "ورودی بسته شد؛ لغو شد."
+      read_input bp "Panel base path (empty = keep '${CFG_BASE_PATH:-no path}', random = random, - = remove path): " \
+        || die "Input closed; cancelled."
       if [ -z "$bp" ]; then break; fi
       if [ "$bp" = "-" ]; then CFG_BASE_PATH=""; break; fi
       if [ "$bp" = "random" ]; then CFG_BASE_PATH="$(random_base_path)"; break; fi
       if CFG_BASE_PATH="$(normalize_base_path "$bp")"; then break; fi
-      say "⚠️ مسیر فقط حرف/عدد و _ - می‌تواند داشته باشد."
+      say "⚠️ The path may only contain letters/digits and _ -."
     done
   fi
 
@@ -1809,41 +1856,41 @@ do_change() {
   fi
   svc_action restart tizropanel
   if ! verify_services; then
-    die "تغییرات ذخیره شد ولی سرویس بالا نیامد؛ tizropanel logs را ببینید."
+    die "Changes were saved but the service did not come up; see tizropanel logs."
   fi
   write_install_result
-  say "✅ تغییرات اعمال شد."
-  say "🌐 آدرس پنل:  $(panel_url)"
-  say "👤 نام کاربری: $CFG_ADMIN_USER"
+  say "✅ Changes applied."
+  say "🌐 Panel address:  $(panel_url)"
+  say "👤 Username: $CFG_ADMIN_USER"
 }
 
 
-# تغییر مستقیم نام کاربری و رمز عبور مدیر از منوی سرور.
-# خالی‌گذاشتن هر فیلد یعنی حفظ مقدار فعلی؛ پورت و مسیر پایه دست نمی‌خورند.
+# Directly change the admin username and password from the server menu.
+# Leaving a field empty keeps its current value; port and base path are untouched.
 do_change_credentials() {
   need_root
   require_installed
   load_cfg
   local old_user="$CFG_ADMIN_USER" u="" pw="" pw2=""
-  say "👤 نام کاربری فعلی: $CFG_ADMIN_USER"
+  say "👤 Current username: $CFG_ADMIN_USER"
   while true; do
-    read_input u "نام کاربری جدید (خالی = حفظ نام فعلی): " \
-      || die "ورودی بسته شد؛ لغو شد."
+    read_input u "New username (empty = keep current name): " \
+      || die "Input closed; cancelled."
     if [ -z "$u" ]; then break; fi
     case "$u" in
-      *[!A-Za-z0-9_.-]*) say "⚠️ نام کاربری فقط حرف/عدد و _ . - می‌تواند داشته باشد."; continue ;;
+      *[!A-Za-z0-9_.-]*) say "⚠️ The username may only contain letters/digits and _ . -."; continue ;;
     esac
     CFG_ADMIN_USER="$u"
     break
   done
   while true; do
-    read_secret pw "رمز عبور جدید (خالی = حفظ رمز فعلی): " \
-      || die "ورودی بسته شد؛ لغو شد."
+    read_secret pw "New password (empty = keep current password): " \
+      || die "Input closed; cancelled."
     if [ -z "$pw" ]; then break; fi
-    read_secret pw2 "تکرار رمز عبور جدید: " \
-      || die "ورودی بسته شد؛ لغو شد."
+    read_secret pw2 "Repeat new password: " \
+      || die "Input closed; cancelled."
     if [ "$pw" != "$pw2" ]; then
-      say "⚠️ دو رمز یکی نیستند؛ دوباره وارد کنید."
+      say "⚠️ The two passwords do not match; enter them again."
       continue
     fi
     CFG_ADMIN_PASSWORD="$pw"
@@ -1851,7 +1898,7 @@ do_change_credentials() {
     break
   done
   if [ "$CFG_ADMIN_USER" = "$old_user" ] && [ "$PASSWORD_CHANGED" != "1" ]; then
-    say "ℹ️ تغییری داده نشد."
+    say "ℹ️ No change was made."
     return 0
   fi
   write_env
@@ -1859,28 +1906,28 @@ do_change_credentials() {
   fix_data_perms
   svc_action restart tizropanel
   if ! verify_services; then
-    die "نام کاربری/رمز ذخیره شد ولی سرویس بالا نیامد؛ tizropanel logs را ببینید."
+    die "Username/password were saved but the service did not come up; see tizropanel logs."
   fi
   write_install_result
-  say "✅ نام کاربری و رمز عبور به‌روزرسانی شد."
-  say "🌐 آدرس پنل:  $(panel_url)"
-  say "👤 نام کاربری: $CFG_ADMIN_USER"
+  say "✅ Username and password updated."
+  say "🌐 Panel address:  $(panel_url)"
+  say "👤 Username: $CFG_ADMIN_USER"
 }
 
 do_credentials_menu() {
   local choice=""
-  say "👤 هویت مدیر تیزرو"
-  say " 1) تغییر دستی نام کاربری و رمز عبور"
-  say " 2) بازنشانی تصادفی نام کاربری/رمز عبور"
-  say " 3) مشاهده اطلاعات ورود فعلی"
-  say " 0) بازگشت"
-  read_input choice "انتخاب کنید: " || return 0
+  say "👤 Tizro admin identity"
+  say " 1) Manually change username and password"
+  say " 2) Randomly reset username/password"
+  say " 3) View current login details"
+  say " 0) Back"
+  read_input choice "Choose: " || return 0
   case "$choice" in
     1) do_change_credentials ;;
     2) do_reset_credentials ;;
     3) do_credentials ;;
     0) ;;
-    *) say "⚠️ انتخاب نامعتبر است." ;;
+    *) say "⚠️ Invalid choice." ;;
   esac
 }
 
@@ -1888,7 +1935,7 @@ apply_panel_network_change() {
   write_env
   svc_action restart tizropanel
   if ! verify_services; then
-    die "تغییر ذخیره شد ولی سرویس بالا نیامد؛ tizropanel logs را ببینید."
+    die "The change was saved but the service did not come up; see tizropanel logs."
   fi
   write_install_result
 }
@@ -1899,22 +1946,22 @@ do_reset_base_path() {
   load_cfg
   local mode="${1:-}" choice="" custom=""
   if [ -z "$mode" ]; then
-    say "🛣 مسیر مخفی فعلی: ${CFG_BASE_PATH:-بدون مسیر}"
-    say " 1) ساخت مسیر تصادفی تازه"
-    say " 2) حذف مسیر مخفی"
-    say " 3) تعیین مسیر دلخواه"
-    say " 0) بازگشت"
-    read_input choice "انتخاب کنید: " || return 0
+    say "🛣 Current secret path: ${CFG_BASE_PATH:-no path}"
+    say " 1) Create a fresh random path"
+    say " 2) Remove the secret path"
+    say " 3) Set a custom path"
+    say " 0) Back"
+    read_input choice "Choose: " || return 0
     case "$choice" in
       1) mode="random" ;;
       2) mode="-" ;;
       3)
-        read_input custom "مسیر تازه (فقط حرف/عدد و _ -): " \
-          || die "ورودی بسته شد؛ لغو شد."
+        read_input custom "New path (only letters/digits and _ -): " \
+          || die "Input closed; cancelled."
         mode="$custom"
         ;;
       0) return 0 ;;
-      *) say "⚠️ انتخاب نامعتبر است."; return 0 ;;
+      *) say "⚠️ Invalid choice."; return 0 ;;
     esac
   fi
   if [ "$mode" = "random" ]; then
@@ -1923,11 +1970,11 @@ do_reset_base_path() {
     CFG_BASE_PATH=""
   else
     CFG_BASE_PATH="$(normalize_base_path "$mode")" \
-      || die "مسیر نامعتبر است (فقط حرف/عدد و _ -): $mode"
+      || die "Invalid path (only letters/digits and _ -): $mode"
   fi
   apply_panel_network_change
-  say "✅ مسیر مخفی وب بازنشانی شد."
-  say "🌐 آدرس تازه پنل: $(panel_url)"
+  say "✅ Web secret path reset."
+  say "🌐 New panel address: $(panel_url)"
 }
 
 do_change_port() {
@@ -1936,14 +1983,14 @@ do_change_port() {
   load_cfg
   local old_port="$CFG_PORT" port="${1:-}"
   if [ -z "$port" ]; then
-    read_input port "پورت تازه پنل (فعلی: $CFG_PORT): " \
-      || die "ورودی بسته شد؛ لغو شد."
+    read_input port "New panel port (current: $CFG_PORT): " \
+      || die "Input closed; cancelled."
   fi
   if ! valid_port "$port" || [ "$port" -lt 1024 ]; then
-    die "پورت باید عددی بین 1024 تا 65535 باشد: $port"
+    die "The port must be a number between 1024 and 65535: $port"
   fi
   if [ "$port" != "$old_port" ] && port_in_use "$port"; then
-    die "پورت $port در حال استفاده است."
+    die "Port $port is in use."
   fi
   CFG_PORT="$port"
   if [ "$port" != "$old_port" ]; then
@@ -1953,8 +2000,8 @@ do_change_port() {
   if [ "$port" != "$old_port" ]; then
     firewall_delete "$old_port" tcp
   fi
-  say "✅ پورت پنل تغییر کرد."
-  say "🌐 آدرس تازه پنل: $(panel_url)"
+  say "✅ Panel port changed."
+  say "🌐 New panel address: $(panel_url)"
 }
 
 do_reset_settings() {
@@ -1963,24 +2010,24 @@ do_reset_settings() {
   load_cfg
   local mode="${1:-}" choice=""
   if [ -z "$mode" ]; then
-    say "♻️ بازنشانی تنظیمات تیزرو"
-    say "   اینباندها، کلاینت‌ها، نام کاربری، رمز مدیر و 2FA حذف نمی‌شوند."
-    say " 1) فقط تنظیمات داخلی پنل به پیش‌فرض برگردد"
-    say " 2) تنظیمات داخلی + شبکه (پورت 2087، مسیر تصادفی، SSL خاموش)"
-    say " 0) بازگشت"
-    read_input choice "انتخاب کنید: " || return 0
+    say "♻️ Reset Tizro settings"
+    say "   Inbounds, clients, username, admin password and 2FA are not deleted."
+    say " 1) Only internal panel settings back to defaults"
+    say " 2) Internal + network settings (port 2087, random path, SSL off)"
+    say " 0) Back"
+    read_input choice "Choose: " || return 0
     case "$choice" in
       1) mode="panel" ;;
       2) mode="full" ;;
       0) return 0 ;;
-      *) say "⚠️ انتخاب نامعتبر است."; return 0 ;;
+      *) say "⚠️ Invalid choice."; return 0 ;;
     esac
   fi
   case "$mode" in panel|full) ;; *)
-    die "استفاده: tizropanel reset-settings [panel|full]" ;;
+    die "Usage: tizropanel reset-settings [panel|full]" ;;
   esac
-  if ! confirm_strict "تنظیمات بازنشانی شود؟ (قبلش بکاپ گرفته می‌شود)"; then
-    say "لغو شد."
+  if ! confirm_strict "Reset settings? (a backup is taken first)"; then
+    say "Cancelled."
     return 0
   fi
   do_backup
@@ -2001,16 +2048,16 @@ do_reset_settings() {
   svc_action restart xray || true
   svc_action restart tizropanel
   if ! verify_services; then
-    die "تنظیمات بازنشانی شد ولی سرویس بالا نیامد؛ بکاپ: $backup_path"
+    die "Settings were reset but the service did not come up; backup: $backup_path"
   fi
   if [ "$mode" = "full" ] && [ "$CFG_PORT" != "$old_port" ]; then
     firewall_allow "$CFG_PORT" tcp
     firewall_delete "$old_port" tcp
   fi
   write_install_result
-  say "✅ تنظیمات به پیش‌فرض برگشت. بکاپ قبل از بازنشانی: $backup_path"
-  say "🌐 آدرس پنل: $(panel_url)"
-  say "👤 نام کاربری: $CFG_ADMIN_USER"
+  say "✅ Settings restored to defaults. Pre-reset backup: $backup_path"
+  say "🌐 Panel address: $(panel_url)"
+  say "👤 Username: $CFG_ADMIN_USER"
 }
 
 do_current_settings() {
@@ -2018,50 +2065,50 @@ do_current_settings() {
   require_installed
   load_cfg
   detect_platform
-  local db_size="نامشخص" latest_backup="ندارد"
+  local db_size="unknown" latest_backup="none"
   if [ -f "$(panel_db_file)" ]; then
     db_size="$(du -h "$(panel_db_file)" 2>/dev/null | awk '{print $1}')"
   fi
   latest_backup="$(ls -1t "$BACKUP_DIR"/tizropanel-*.tar.gz 2>/dev/null | head -n 1 || true)"
-  if [ -z "$latest_backup" ]; then latest_backup="ندارد"; fi
-  say "🧭 تنظیمات فعلی تیزرو"
+  if [ -z "$latest_backup" ]; then latest_backup="none"; fi
+  say "🧭 Current Tizro settings"
   say "────────────────────────────────────────"
-  say "🖥 سیستم:          ${OS_ID:-نامشخص} ${OS_VERSION:-} (${PKG_MANAGER:-?}/${SVC_MANAGER:-?})"
-  say "🌐 آدرس پنل:      $(panel_url)"
-  say "👤 نام کاربری:    $CFG_ADMIN_USER"
-  say "🔌 پورت پنل:      $CFG_PORT"
-  say "🛣 مسیر مخفی:     ${CFG_BASE_PATH:-بدون مسیر}"
-  say "🏠 میزبان عمومی:  ${CFG_PUBLIC_HOST:-تشخیص خودکار}"
+  say "🖥 System:          ${OS_ID:-unknown} ${OS_VERSION:-} (${PKG_MANAGER:-?}/${SVC_MANAGER:-?})"
+  say "🌐 Panel address:      $(panel_url)"
+  say "👤 Username:    $CFG_ADMIN_USER"
+  say "🔌 Panel port:      $CFG_PORT"
+  say "🛣 Secret path:     ${CFG_BASE_PATH:-no path}"
+  say "🏠 Public host:  ${CFG_PUBLIC_HOST:-auto-detect}"
   if [ -n "$CFG_SSL_CERT" ]; then
-    say "🔐 SSL:           فعال ($CFG_SSL_CERT)"
+    say "🔐 SSL:           enabled ($CFG_SSL_CERT)"
   else
-    say "🔓 SSL:           غیرفعال"
+    say "🔓 SSL:           disabled"
   fi
-  say "🛰 وضعیت پنل:     $(svc_state_label tizropanel)"
-  say "🧠 وضعیت Xray:    $(svc_state_label xray)"
-  say "⏰ شروع خودکار:   $(autostart_label)"
+  say "🛰 Panel status:     $(svc_state_label tizropanel)"
+  say "🧠 Status Xray:    $(svc_state_label xray)"
+  say "⏰ Autostart:   $(autostart_label)"
   if [ -x "$XRAY_BIN" ]; then
-    say "🧠 نسخه هسته:     $("$XRAY_BIN" version 2>/dev/null | head -n 1)"
+    say "🧠 Core version:     $("$XRAY_BIN" version 2>/dev/null | head -n 1)"
   fi
-  say "🗄 دیتابیس پنل:   $(panel_db_file) ($db_size)"
-  say "💾 آخرین بکاپ:    $latest_backup"
-  say "📁 پوشه نصب:      $INSTALL_DIR"
+  say "🗄 Panel database:   $(panel_db_file) ($db_size)"
+  say "💾 Latest backup:    $latest_backup"
+  say "📁 Install directory:      $INSTALL_DIR"
   if [ "${1:-}" = "menu" ] || [ "${TIZROPANEL_FROM_MENU:-}" = "1" ]; then
     local choice=""
     say ""
-    say " 1) مشاهده اطلاعات ورود"
-    say " 2) ساخت بکاپ همین حالا"
-    say " 3) وضعیت سرویس‌های جانبی"
-    say " 4) انتخاب نسخه Xray"
-    say " 0) بازگشت"
-    read_input choice "انتخاب کنید: " || return 0
+    say " 1) View login details"
+    say " 2) Create a backup now"
+    say " 3) Sidecar services status"
+    say " 4) Choose version Xray"
+    say " 0) Back"
+    read_input choice "Choose: " || return 0
     case "$choice" in
       1) do_credentials ;;
       2) do_backup ;;
       3) sidecars_status ;;
       4) do_xray_version "" ;;
       0) ;;
-      *) say "⚠️ انتخاب نامعتبر است." ;;
+      *) say "⚠️ Invalid choice." ;;
     esac
   fi
 }
@@ -2071,9 +2118,9 @@ do_start() {
   require_installed
   svc_action start xray tizropanel
   if verify_services; then
-    say "▶️ پنل و هسته روشن شدند."
+    say "▶️ Panel and core started."
   else
-    die "سرویس‌ها کامل بالا نیامدند؛ tizropanel logs را ببینید."
+    die "The services did not fully come up; see tizropanel logs."
   fi
 }
 
@@ -2081,7 +2128,7 @@ do_stop() {
   need_root
   require_installed
   svc_action stop tizropanel xray
-  say "⏹ پنل و هسته خاموش شدند."
+  say "⏹ Panel and core stopped."
 }
 
 do_restart() {
@@ -2090,9 +2137,9 @@ do_restart() {
   svc_action restart xray
   svc_action restart tizropanel
   if verify_services; then
-    say "🔄 پنل و هسته ری‌استارت شدند."
+    say "🔄 Panel and core restarted."
   else
-    die "ری‌استارت انجام شد ولی سرویسی بالا نیامد؛ tizropanel logs را ببینید."
+    die "Restart finished but a service did not come up; see tizropanel logs."
   fi
 }
 
@@ -2101,7 +2148,7 @@ do_restart_xray() {
   require_installed
   if [ -x "$XRAY_BIN" ] && [ -f "$XRAY_CONFIG" ]; then
     if ! "$XRAY_BIN" run -test -config "$XRAY_CONFIG" >/dev/null 2>&1; then
-      err "کانفیگ فعلی Xray معتبر نیست؛ برای جلوگیری از قطعی، ری‌استارت انجام نشد."
+      err "The current Xray config is invalid; to avoid an outage, no restart was done."
       "$XRAY_BIN" run -test -config "$XRAY_CONFIG" || true
       return 1
     fi
@@ -2109,9 +2156,9 @@ do_restart_xray() {
   svc_action restart xray
   sleep 1
   if svc_is_active xray; then
-    say "🧠 هسته Xray ری‌استارت شد و در حال اجراست."
+    say "🧠 Xray core restarted and is running."
   else
-    die "هسته Xray بعد از ری‌استارت بالا نیامد؛ tizropanel logs xray را ببینید."
+    die "Xray core did not come up after restart; see tizropanel logs xray."
   fi
 }
 
@@ -2126,27 +2173,27 @@ do_autostart() {
     enable|on)
       svc_enable xray tizropanel
       if svc_is_enabled xray && svc_is_enabled tizropanel; then
-        say "⏰ شروع خودکار پنل و هسته فعال شد."
+        say "⏰ Autostart for panel and core enabled."
       else
-        die "فعال‌سازی شروع خودکار کامل نشد؛ وضعیت سرویس‌ها را بررسی کنید."
+        die "Enabling autostart did not complete; check the services status."
       fi
       ;;
     disable|off)
       svc_disable xray tizropanel
       if ! svc_is_enabled xray && ! svc_is_enabled tizropanel; then
-        say "⏰ شروع خودکار پنل و هسته غیرفعال شد (سرویس‌های فعلی خاموش نشدند)."
+        say "⏰ Autostart for panel and core disabled (current services were not stopped)."
       else
-        die "غیرفعال‌سازی شروع خودکار کامل نشد؛ وضعیت سرویس‌ها را بررسی کنید."
+        die "Disabling autostart did not complete; check the services status."
       fi
       ;;
     status|"")
-      say "⏰ شروع خودکار: $(autostart_label)"
-      if svc_is_enabled tizropanel; then say "   پنل: فعال"; else say "   پنل: غیرفعال"; fi
-      if svc_is_enabled xray; then say "   Xray: فعال"; else say "   Xray: غیرفعال"; fi
+      say "⏰ Autostart: $(autostart_label)"
+      if svc_is_enabled tizropanel; then say "   Panel: enabled"; else say "   Panel: disabled"; fi
+      if svc_is_enabled xray; then say "   Xray: enabled"; else say "   Xray: disabled"; fi
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel autostart [enable|disable|status]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel autostart [enable|disable|status]" >&2
       return 2
       ;;
   esac
@@ -2154,26 +2201,26 @@ do_autostart() {
 
 do_status() {
   detect_platform
-  say "🖥 سیستم: ${OS_ID:-نامشخص} ${OS_VERSION:-} (بسته: ${PKG_MANAGER:-?}، سرویس: ${SVC_MANAGER:-?})"
+  say "🖥 System: ${OS_ID:-unknown} ${OS_VERSION:-} (package: ${PKG_MANAGER:-?}, service: ${SVC_MANAGER:-?})"
   if is_installed; then
     load_cfg
-    say "🌐 آدرس پنل:  $(panel_url)"
-    say "👤 نام کاربری: $CFG_ADMIN_USER"
-    say "🛰 پنل: $(svc_state_label tizropanel) · 🧠 Xray: $(svc_state_label xray) · ⏰ شروع خودکار: $(autostart_label)"
+    say "🌐 Panel address:  $(panel_url)"
+    say "👤 Username: $CFG_ADMIN_USER"
+    say "🛰 Panel: $(svc_state_label tizropanel) · 🧠 Xray: $(svc_state_label xray) · ⏰ Autostart: $(autostart_label)"
     if [ -n "$CFG_SSL_CERT" ]; then
-      say "🔐 SSL: فعال ($CFG_SSL_CERT)"
+      say "🔐 SSL: enabled ($CFG_SSL_CERT)"
       if command -v openssl >/dev/null 2>&1 && [ -f "$CFG_SSL_CERT" ]; then
         openssl x509 -in "$CFG_SSL_CERT" -noout -issuer -enddate 2>/dev/null || true
       fi
     else
-      say "🔓 SSL: غیرفعال (tizropanel ssl)"
+      say "🔓 SSL: disabled (tizropanel ssl)"
     fi
     if [ -f /etc/fail2ban/jail.d/tizropanel.conf ]; then
-      say "🛡 fail2ban: jail مربوط به TizroPanel نصب است (tizropanel fail2ban status)"
+      say "🛡 fail2ban: jail for TizroPanel is installed (tizropanel fail2ban status)"
     fi
-    if [ -x "$TUIC_BIN" ]; then say "🧩 tuic-server: نصب است ($TUIC_BIN)"; fi
+    if [ -x "$TUIC_BIN" ]; then say "🧩 tuic-server: installed ($TUIC_BIN)"; fi
     if command -v awg >/dev/null 2>&1 || [ -x "$AWG_GO_BIN" ]; then
-      say "🧩 AmneziaWG: ابزارها نصب‌اند"
+      say "🧩 AmneziaWG: tools installed"
     fi
     if command -v curl >/dev/null 2>&1 && svc_is_active tizropanel; then
       local scheme="http" code=""
@@ -2181,24 +2228,24 @@ do_status() {
       code="$(curl -k -sS -o /dev/null -w '%{http_code}' --max-time 5 \
         "$scheme://127.0.0.1:$CFG_PORT$CFG_BASE_PATH/" 2>/dev/null || true)"
       if [ -n "$code" ] && [ "$code" != "000" ]; then
-        say "🩺 پاسخ محلی پنل: HTTP $code"
+        say "🩺 Local panel response: HTTP $code"
       else
-        say "⚠️ پنل روی localhost پاسخ نداد."
+        say "⚠️ The panel did not respond on localhost."
       fi
     fi
     if [ -x "$XRAY_BIN" ] && [ -f "$XRAY_CONFIG" ]; then
       if "$XRAY_BIN" run -test -config "$XRAY_CONFIG" >/dev/null 2>&1; then
-        say "✅ کانفیگ Xray معتبر است."
+        say "✅ Xray config is valid."
       else
-        say "❌ کانفیگ Xray خطا دارد؛ tizropanel logs xray را ببینید."
+        say "❌ Xray config has an error; see tizropanel logs xray."
       fi
     fi
-    say "💽 دیسک: $(df -h "$INSTALL_DIR" 2>/dev/null | awk 'NR==2 {print $3 " از " $2 " (" $5 ")"}')"
+    say "💽 Disk: $(df -h "$INSTALL_DIR" 2>/dev/null | awk 'NR==2 {print $3 " of " $2 " (" $5 ")"}')"
     if [ -r /proc/loadavg ]; then
-      say "📈 بار سیستم: $(awk '{print $1 " " $2 " " $3}' /proc/loadavg)"
+      say "📈 System load: $(awk '{print $1 " " $2 " " $3}' /proc/loadavg)"
     fi
   else
-    say "ℹ️ TizroPanel نصب نیست."
+    say "ℹ️ TizroPanel is not installed."
   fi
   if [ -x "$XRAY_BIN" ]; then
     say "🧠 $("$XRAY_BIN" version 2>/dev/null | head -n 1)"
@@ -2207,17 +2254,17 @@ do_status() {
   if [ "${TIZROPANEL_FROM_MENU:-}" = "1" ] && is_installed; then
     local choice=""
     say ""
-    say " 1) ساخت بکاپ"
-    say " 2) وضعیت سرویس‌های جانبی"
-    say " 3) مشاهده تنظیمات فعلی"
-    say " 0) بازگشت"
-    read_input choice "انتخاب کنید: " || return 0
+    say " 1) Create a backup"
+    say " 2) Sidecar services status"
+    say " 3) View current settings"
+    say " 0) Back"
+    read_input choice "Choose: " || return 0
     case "$choice" in
       1) do_backup ;;
       2) sidecars_status ;;
       3) TIZROPANEL_FROM_MENU=0 do_current_settings ;;
       0) ;;
-      *) say "⚠️ انتخاب نامعتبر است." ;;
+      *) say "⚠️ Invalid choice." ;;
     esac
   fi
 }
@@ -2225,14 +2272,14 @@ do_status() {
 do_logs() {
   local mode="${1:-}" choice=""
   if [ -z "$mode" ] && [ "${TIZROPANEL_FROM_MENU:-}" = "1" ]; then
-    say "📜 دفتر رویداد تیزرو"
-    say " 1) آخرین لاگ پنل و Xray"
-    say " 2) دنبال‌کردن زنده لاگ‌ها"
-    say " 3) فقط لاگ پنل"
-    say " 4) فقط لاگ Xray"
-    say " 5) لاگ محدودیت IP / fail2ban"
-    say " 0) بازگشت"
-    read_input choice "انتخاب کنید: " || return 0
+    say "📜 Tizro event log"
+    say " 1) Latest logs of panel and Xray"
+    say " 2) Follow logs live"
+    say " 3) Panel log only"
+    say " 4) Only the log of Xray"
+    say " 5) Limit log for IP / fail2ban"
+    say " 0) Back"
+    read_input choice "Choose: " || return 0
     case "$choice" in
       1) mode="all" ;;
       2) mode="follow" ;;
@@ -2240,7 +2287,7 @@ do_logs() {
       4) mode="xray" ;;
       5) mode="fail2ban" ;;
       0) return 0 ;;
-      *) say "⚠️ انتخاب نامعتبر است."; return 0 ;;
+      *) say "⚠️ Invalid choice."; return 0 ;;
     esac
   fi
   case "$mode" in
@@ -2252,44 +2299,44 @@ do_logs() {
       if [ -f "$FAIL2BAN_LOG" ]; then
         tail -n 100 "$FAIL2BAN_LOG"
       else
-        say "ℹ️ لاگ محدودیت IP هنوز ساخته نشده است: $FAIL2BAN_LOG"
+        say "ℹ️ The IP limit log has not been created yet: $FAIL2BAN_LOG"
       fi
       if command -v fail2ban-client >/dev/null 2>&1; then
         fail2ban-client status tizropanel 2>/dev/null || true
       fi
       ;;
     *)
-      err "حالت نامعتبر لاگ: $mode"
-      say "استفاده: tizropanel logs [all|follow|panel|xray|fail2ban]" >&2
+      err "Invalid log mode: $mode"
+      say "Usage: tizropanel logs [all|follow|panel|xray|fail2ban]" >&2
       return 2
       ;;
   esac
 }
 
-# ---------- اطلاعات ورود: مشاهده و بازنشانی ----------
+# ---------- Login details: view and reset ----------
 do_credentials() {
   need_root
   require_installed
   load_cfg
-  say "🌐 آدرس پنل:  $(panel_url)"
-  say "👤 نام کاربری: $CFG_ADMIN_USER"
-  say "🔑 رمز عبور:   $CFG_ADMIN_PASSWORD"
-  if [ -n "$CFG_BASE_PATH" ]; then say "🛣 مسیر پایه:  $CFG_BASE_PATH"; fi
+  say "🌐 Panel address:  $(panel_url)"
+  say "👤 Username: $CFG_ADMIN_USER"
+  say "🔑 Password:   $CFG_ADMIN_PASSWORD"
+  if [ -n "$CFG_BASE_PATH" ]; then say "🛣 Base path:  $CFG_BASE_PATH"; fi
   if [ -n "$CFG_SSL_CERT" ]; then
-    say "🔐 SSL: فعال ($CFG_SSL_CERT)"
+    say "🔐 SSL: enabled ($CFG_SSL_CERT)"
   else
-    say "🔓 SSL: غیرفعال"
+    say "🔓 SSL: disabled"
   fi
-  say "🧩 توکن API:   $CFG_API_TOKEN"
-  say "📄 فایل نتیجه: $RESULT_FILE"
-  say "ℹ️ اگر رمز را داخل خود پنل عوض کرده‌اید، این مقدار قدیمی است؛ با «tizropanel reset-credentials» رمز تازه بسازید."
+  say "🧩 Token API:   $CFG_API_TOKEN"
+  say "📄 Result file: $RESULT_FILE"
+  say "ℹ️ If you changed the password inside the panel itself, this value is old; create a fresh password with 'tizropanel reset-credentials'."
 }
 
 do_reset_credentials() {
   need_root
   require_installed
   load_cfg
-  if confirm "نام کاربری هم تصادفی شود؟ (نه = حفظ $CFG_ADMIN_USER)"; then
+  if confirm "Make the username random too? (no = keep $CFG_ADMIN_USER)"; then
     CFG_ADMIN_USER="$(random_admin_user)"
   fi
   CFG_ADMIN_PASSWORD="$(rand_hex 12)"
@@ -2300,23 +2347,23 @@ do_reset_credentials() {
   fix_data_perms
   svc_action restart tizropanel
   if ! verify_services; then
-    die "رمز تازه ذخیره شد ولی سرویس بالا نیامد؛ tizropanel logs را ببینید."
+    die "The fresh password was saved but the service did not come up; see tizropanel logs."
   fi
   write_install_result
-  say "✅ اطلاعات ورود تازه ساخته شد:"
-  say "🌐 آدرس پنل:  $(panel_url)"
-  say "👤 نام کاربری: $CFG_ADMIN_USER"
-  say "🔑 رمز عبور:   $CFG_ADMIN_PASSWORD"
-  say "📄 در $RESULT_FILE هم ذخیره شد (chmod 600)."
+  say "✅ Fresh login details created:"
+  say "🌐 Panel address:  $(panel_url)"
+  say "👤 Username: $CFG_ADMIN_USER"
+  say "🔑 Password:   $CFG_ADMIN_PASSWORD"
+  say "📄 Also saved in $RESULT_FILE (chmod 600)."
 }
 
 # ---------- SSL ----------
-# گواهی را به $SSL_DIR کپی می‌کند تا کاربر محدود پنل بتواند بخواند
-# (کلید خصوصی Let's Encrypt فقط برای root خواندنی است).
+# Copies the certificate to $SSL_DIR so the restricted panel user can read it
+# (the Let's Encrypt private key is readable only by root).
 ssl_install_copy() {
   local src_cert="$1" src_key="$2"
-  if [ ! -f "$src_cert" ]; then die "فایل گواهی پیدا نشد: $src_cert"; fi
-  if [ ! -f "$src_key" ]; then die "فایل کلید خصوصی پیدا نشد: $src_key"; fi
+  if [ ! -f "$src_cert" ]; then die "Certificate file not found: $src_cert"; fi
+  if [ ! -f "$src_key" ]; then die "Private key file not found: $src_key"; fi
   mkdir -p "$SSL_DIR"
   install -m 644 "$src_cert" "$SSL_DIR/panel.crt"
   install -m 640 "$src_key" "$SSL_DIR/panel.key"
@@ -2333,10 +2380,10 @@ ssl_apply() {
   write_env
   svc_action restart tizropanel
   if ! verify_services; then
-    die "تنظیم SSL ذخیره شد ولی سرویس بالا نیامد؛ tizropanel logs را ببینید. (اگر گواهی خراب است: tizropanel ssl disable)"
+    die "SSL settings were saved but the service did not come up; see tizropanel logs. (If the certificate is broken: tizropanel ssl disable)"
   fi
   write_install_result
-  say "🔐 SSL فعال شد. آدرس پنل: $(panel_url)"
+  say "🔐 SSL enabled. Panel address: $(panel_url)"
 }
 
 write_letsencrypt_hook() {
@@ -2372,21 +2419,21 @@ ssl_certbot() {
   require_installed
   load_cfg
   if [ -z "$domain" ]; then
-    read_input domain "دامنه پنل (باید DNS آن به همین سرور اشاره کند): " \
-      || die "ورودی بسته شد؛ لغو شد."
+    read_input domain "Panel domain (its DNS must point to this server): " \
+      || die "Input closed; cancelled."
   fi
   case "$domain" in
-    ""|*/*|*" "*|*:*) die "دامنه نامعتبر است: $domain" ;;
+    ""|*/*|*" "*|*:*) die "Invalid domain: $domain" ;;
   esac
   if [ -z "$email" ] && [ -t 0 ]; then
-    read_input email "ایمیل برای Let's Encrypt (خالی = بدون ایمیل): " || email=""
+    read_input email "Email for Let's Encrypt (empty = no email): " || email=""
   fi
-  ensure_packages certbot || die "نصب certbot ناموفق بود."
+  ensure_packages certbot || die "Installing certbot failed."
   if ! command -v certbot >/dev/null 2>&1; then
-    die "certbot نصب نشد. روی خانواده RHEL به EPEL نیاز است؛ دستی نصبش کنید و دوباره تلاش کنید."
+    die "certbot was not installed. On the RHEL family EPEL is required; install it manually and try again."
   fi
   firewall_allow 80 tcp
-  say "🔐 گرفتن گواهی برای $domain با certbot (standalone، پورت 80 باید آزاد و DNS درست باشد) ..."
+  say "🔐 Obtaining a certificate for $domain with certbot (standalone, port 80 must be free and DNS correct) ..."
   local args=(certonly --standalone --non-interactive --agree-tos
               --keep-until-expiring -d "$domain")
   if [ -n "$email" ]; then
@@ -2395,15 +2442,15 @@ ssl_certbot() {
     args+=(--register-unsafely-without-email)
   fi
   if ! certbot "${args[@]}"; then
-    die "certbot ناموفق بود. معمولاً یعنی DNS دامنه به این سرور اشاره نمی‌کند یا پورت 80 اشغال/بسته است."
+    die "certbot failed. This usually means the domain DNS does not point to this server or port 80 is occupied/blocked."
   fi
   local live="/etc/letsencrypt/live/$domain"
   ssl_install_copy "$live/fullchain.pem" "$live/privkey.pem"
-  # بعد از هر تمدید خودکار، نسخه کپی‌شده و سرویس پنل تازه شوند.
+  # After each automatic renewal, the copied version and the panel service are refreshed.
   write_letsencrypt_hook "$domain"
   CFG_PUBLIC_HOST="$domain"
   ssl_apply
-  say "ℹ️ تمدید خودکار با تایمر/کرون certbot انجام می‌شود و hook بالا پنل را به‌روز می‌کند."
+  say "ℹ️ Automatic renewal runs via the certbot timer/cron and the hook above updates the panel."
 }
 
 ssl_self_signed() {
@@ -2424,7 +2471,7 @@ ssl_self_signed() {
   openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
     -keyout "$SSL_DIR/panel.key" -out "$SSL_DIR/panel.crt" \
     -subj "/CN=$host" -addext "subjectAltName=$san" >/dev/null 2>&1 \
-    || die "ساخت گواهی self-signed ناموفق بود."
+    || die "Creating the self-signed certificate failed."
   chmod 644 "$SSL_DIR/panel.crt"
   chmod 640 "$SSL_DIR/panel.key"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
@@ -2435,7 +2482,7 @@ ssl_self_signed() {
   CFG_SSL_CERT="$SSL_DIR/panel.crt"
   CFG_SSL_KEY="$SSL_DIR/panel.key"
   ssl_apply
-  say "⚠️ گواهی self-signed است؛ مرورگر هشدار می‌دهد ولی ترافیک رمزنگاری می‌شود. برای گواهی معتبر دامنه لازم است (tizropanel ssl certbot)."
+  say "⚠️ The certificate is self-signed; the browser warns but traffic is encrypted. A domain is required for a valid certificate (tizropanel ssl certbot)."
 }
 
 ssl_disable() {
@@ -2447,10 +2494,10 @@ ssl_disable() {
   write_env
   svc_action restart tizropanel
   if ! verify_services; then
-    die "SSL خاموش شد ولی سرویس بالا نیامد؛ tizropanel logs را ببینید."
+    die "SSL was turned off but the service did not come up; see tizropanel logs."
   fi
   write_install_result
-  say "🔓 SSL خاموش شد. آدرس پنل: $(panel_url)"
+  say "🔓 SSL turned off. Panel address: $(panel_url)"
 }
 
 do_ssl() {
@@ -2461,7 +2508,7 @@ do_ssl() {
     set)
       need_root; require_installed; load_cfg
       if [ -z "${2:-}" ] || [ -z "${3:-}" ]; then
-        die "استفاده: tizropanel ssl set /path/cert.pem /path/key.pem"
+        die "Usage: tizropanel ssl set /path/cert.pem /path/key.pem"
       fi
       ssl_install_copy "$2" "$3"
       ssl_apply
@@ -2470,81 +2517,81 @@ do_ssl() {
     status)
       require_installed; load_cfg
       if [ -n "$CFG_SSL_CERT" ]; then
-        say "🔐 SSL فعال است: $CFG_SSL_CERT"
+        say "🔐 SSL is enabled: $CFG_SSL_CERT"
         if command -v openssl >/dev/null 2>&1 && [ -f "$CFG_SSL_CERT" ]; then
           openssl x509 -in "$CFG_SSL_CERT" -noout -subject -enddate 2>/dev/null || true
         fi
       else
-        say "🔓 SSL غیرفعال است."
+        say "🔓 SSL is disabled."
       fi
-      say "🌐 آدرس پنل: $(panel_url)"
+      say "🌐 Panel address: $(panel_url)"
       ;;
     "")
       need_root; require_installed; load_cfg
       if [ -n "$CFG_SSL_CERT" ]; then
-        say "🔐 SSL فعال است: $CFG_SSL_CERT"
+        say "🔐 SSL is enabled: $CFG_SSL_CERT"
       else
-        say "🔓 SSL غیرفعال است."
+        say "🔓 SSL is disabled."
       fi
       say ""
-      say "  🔐 گواهی SSL (سرتیفیکت)"
+      say "  🔐 SSL certificate (cert)"
       say "  ──────────────────────────────────────────"
-      say "   [ 1 ]  گواهی معتبر با certbot (دامنه لازم است)"
-      say "   [ 2 ]  گواهی self-signed (بدون دامنه، هشدار مرورگر)"
-      say "   [ 3 ]  استفاده از فایل گواهی موجود"
-      say "   [ 4 ]  خاموش‌کردن SSL"
-      say "   [ 0 ]  بازگشت"
+      say "   [ 1 ]  Valid certificate with certbot (domain required)"
+      say "   [ 2 ]  Self-signed certificate (no domain, browser warning)"
+      say "   [ 3 ]  Use an existing certificate file"
+      say "   [ 4 ]  Turn off SSL"
+      say "   [ 0 ]  Back"
       say ""
       local choice=""
-      read_input choice "  ❯ انتخاب کنید: " || return 0
+      read_input choice "  ❯ Choose: " || return 0
       case "$choice" in
         1) ssl_certbot "" "" ;;
         2) ssl_self_signed "" ;;
         3)
           local cert="" key=""
-          read_input cert "مسیر فایل گواهی (cert/fullchain): " || die "لغو شد."
-          read_input key "مسیر فایل کلید خصوصی (key): " || die "لغو شد."
+          read_input cert "Certificate file path (cert/fullchain): " || die "Cancelled."
+          read_input key "Private key file path (key): " || die "Cancelled."
           ssl_install_copy "$cert" "$key"
           ssl_apply
           ;;
         4) ssl_disable ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     *)
-      err "حالت نامعتبر SSL: $mode"
-      say "استفاده: tizropanel ssl [certbot دامنه ایمیل | self-signed | set cert key | disable | status]" >&2
+      err "Invalid mode SSL: $mode"
+      say "Usage: tizropanel ssl [certbot domain email | self-signed | set cert key | disable | status]" >&2
       return 2
       ;;
   esac
 }
 
-# ---------- گواهی Cloudflare ----------
+# ---------- Certificate for Cloudflare ----------
 cloudflare_dns_ssl() {
   local domain="${1:-}" email="${2:-}" token="${TIZROPANEL_CLOUDFLARE_API_TOKEN:-}"
   need_root
   require_installed
   load_cfg
   if [ -z "$domain" ]; then
-    read_input domain "دامنه پنل روی Cloudflare (مثل panel.example.com): " \
-      || die "ورودی بسته شد؛ لغو شد."
+    read_input domain "Panel domain on Cloudflare (e.g. panel.example.com): " \
+      || die "Input closed; cancelled."
   fi
   if ! valid_domain "$domain"; then
-    die "دامنه نامعتبر است: $domain"
+    die "Invalid domain: $domain"
   fi
   if [ -z "$email" ] && [ -t 0 ]; then
-    read_input email "ایمیل Let's Encrypt (خالی = بدون ایمیل): " || email=""
+    read_input email "Let's Encrypt email (empty = no email): " || email=""
   fi
   if [ -z "$token" ]; then
-    say "توکن API کلودفلر باید دسترسی Zone → DNS → Edit روی همین دامنه داشته باشد."
-    read_secret token "Cloudflare API Token: " || die "ورودی بسته شد؛ لغو شد."
+    say "The Cloudflare API token must have Zone -> DNS -> Edit access on this domain."
+    read_secret token "Cloudflare API Token: " || die "Input closed; cancelled."
   fi
-  if [ -z "$token" ]; then die "توکن API کلودفلر خالی است."; fi
+  if [ -z "$token" ]; then die "The Cloudflare API token is empty."; fi
   ensure_packages certbot certbot-dns-cloudflare \
-    || die "نصب certbot یا افزونه Cloudflare ناموفق بود."
+    || die "Installing certbot or the Cloudflare plugin failed."
   if ! command -v certbot >/dev/null 2>&1; then
-    die "certbot نصب نشد؛ روی خانواده RHEL به EPEL نیاز است."
+    die "certbot was not installed; on the RHEL family EPEL is required."
   fi
   local cred_dir="/root/.secrets/certbot"
   local cred_file="$cred_dir/cloudflare.ini"
@@ -2555,7 +2602,7 @@ cloudflare_dns_ssl() {
   token=""
   local propagation="${TIZROPANEL_CLOUDFLARE_PROPAGATION_SECONDS:-30}"
   case "$propagation" in ''|*[!0-9]*) propagation=30 ;; esac
-  say "☁️ گرفتن گواهی معتبر برای $domain با چالش DNS کلودفلر ..."
+  say "☁️ Obtaining a valid certificate for $domain with the Cloudflare DNS challenge ..."
   local args=(certonly --dns-cloudflare
               --dns-cloudflare-credentials "$cred_file"
               --dns-cloudflare-propagation-seconds "$propagation"
@@ -2567,14 +2614,14 @@ cloudflare_dns_ssl() {
     args+=(--register-unsafely-without-email)
   fi
   if ! certbot "${args[@]}"; then
-    die "گرفتن گواهی Cloudflare ناموفق بود؛ توکن، دسترسی DNS و بودن دامنه در همان حساب را بررسی کنید."
+    die "Obtaining the Cloudflare certificate failed; check the token, DNS access and that the domain is in the same account."
   fi
   local live="/etc/letsencrypt/live/$domain"
   ssl_install_copy "$live/fullchain.pem" "$live/privkey.pem"
   write_letsencrypt_hook "$domain"
   CFG_PUBLIC_HOST="$domain"
   ssl_apply
-  say "☁️ گواهی Cloudflare فعال شد؛ تمدید خودکار با همان توکن ذخیره‌شده در $cred_file انجام می‌شود."
+  say "☁️ Cloudflare certificate enabled; automatic renewal uses the same token saved in $cred_file."
 }
 
 cloudflare_origin_ssl() {
@@ -2583,21 +2630,21 @@ cloudflare_origin_ssl() {
   require_installed
   load_cfg
   if [ -z "$cert" ]; then
-    read_input cert "مسیر گواهی Origin CA کلودفلر: " || die "لغو شد."
+    read_input cert "Cloudflare Origin CA certificate path: " || die "Cancelled."
   fi
   if [ -z "$key" ]; then
-    read_input key "مسیر کلید خصوصی Origin CA: " || die "لغو شد."
+    read_input key "Origin CA private key path: " || die "Cancelled."
   fi
   if [ -z "$domain" ] && [ -t 0 ]; then
-    read_input domain "دامنه پنل (خالی = حفظ میزبان فعلی): " || domain=""
+    read_input domain "Panel domain (empty = keep current host): " || domain=""
   fi
   if [ -n "$domain" ] && ! valid_domain "$domain"; then
-    die "دامنه نامعتبر است: $domain"
+    die "Invalid domain: $domain"
   fi
   ssl_install_copy "$cert" "$key"
   if [ -n "$domain" ]; then CFG_PUBLIC_HOST="$domain"; fi
   ssl_apply
-  say "⚠️ گواهی Origin CA فقط وقتی معتبر دیده می‌شود که رکورد دامنه در Cloudflare روی حالت Proxied باشد و SSL/TLS روی Full (Strict) تنظیم شده باشد."
+  say "⚠️ The Origin CA certificate only appears valid when the domain record in Cloudflare is Proxied and SSL/TLS is set to Full (Strict)."
 }
 
 do_cloudflare_ssl() {
@@ -2608,41 +2655,41 @@ do_cloudflare_ssl() {
     status)
       do_ssl status
       if [ -f /root/.secrets/certbot/cloudflare.ini ]; then
-        say "☁️ اعتبار تمدید Cloudflare ذخیره شده است (فقط root می‌خواند)."
+        say "☁️ Cloudflare renewal credentials are saved (readable only by root)."
       else
-        say "☁️ اعتبار تمدید Cloudflare ذخیره نشده است."
+        say "☁️ Cloudflare renewal credentials are not saved."
       fi
       ;;
     "")
       need_root
       require_installed
       load_cfg
-      say "☁️ گواهی SSL کلودفلر"
-      say " 1) گواهی معتبر Let's Encrypt با DNS کلودفلر (API Token)"
-      say " 2) نصب گواهی Origin CA موجود کلودفلر"
-      say " 3) وضعیت گواهی و تمدید"
-      say " 0) بازگشت"
-      read_input choice "انتخاب کنید: " || return 0
+      say "☁️ Cloudflare SSL certificate"
+      say " 1) Valid Let's Encrypt certificate with Cloudflare DNS (API Token)"
+      say " 2) Install an existing Cloudflare Origin CA certificate"
+      say " 3) Certificate and renewal status"
+      say " 0) Back"
+      read_input choice "Choose: " || return 0
       case "$choice" in
         1) cloudflare_dns_ssl "" "" ;;
         2) cloudflare_origin_ssl "" "" "" ;;
         3) do_cloudflare_ssl status ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel cloudflare-ssl [dns دامنه ایمیل|origin cert key دامنه|status]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel cloudflare-ssl [dns domain email|origin cert key domain|status]" >&2
       return 2
       ;;
   esac
 }
 
-# ---------- fail2ban (محدودیت IP) ----------
-# پنل برای هر تخلف محدودیت IP یک خط در $FAIL2BAN_LOG می‌نویسد، مثل:
+# ---------- fail2ban (limit for IP) ----------
+# The panel writes one line to $FAIL2BAN_LOG for each IP-limit violation, e.g.:
 #   2026-12-17 01:00:00 IP_LIMIT client=ali ip=1.2.3.4 limit=2
-# فیلتر زیر همان خط (و شکل‌های نزدیکش) را می‌گیرد و <HOST> را بن می‌کند.
+# The filter below catches that line (and close variants) and bans <HOST>.
 write_fail2ban_config() {
   mkdir -p /etc/fail2ban/filter.d /etc/fail2ban/jail.d "$DATA_DIR"
   if [ ! -f "$FAIL2BAN_LOG" ]; then : > "$FAIL2BAN_LOG"; fi
@@ -2676,14 +2723,14 @@ bantime = $bantime
 ignoreip = 127.0.0.1/8 ::1
 EOF
   chmod 644 /etc/fail2ban/filter.d/tizropanel.conf /etc/fail2ban/jail.d/tizropanel.conf
-  # اگر پورت بازه‌ای با action پیش‌فرض این توزیع جور نبود، با پورت پنل
-  # دوباره امتحان کن تا jail اصلاً بالا بیاید.
+  # If the port range did not match this distro's default action, retry with the panel port
+  # so the jail comes up at all.
   if command -v fail2ban-client >/dev/null 2>&1; then
     if ! fail2ban-client -t >/dev/null 2>&1; then
-      say "⚠️ پیکربندی fail2ban با port=$port قبول نشد؛ با پورت پنل ($CFG_PORT) دوباره نوشته می‌شود."
+      say "⚠️ The fail2ban configuration with port=$port was not accepted; rewriting with the panel port ($CFG_PORT)."
       sed -i "s/^port = .*/port = $CFG_PORT/" /etc/fail2ban/jail.d/tizropanel.conf
       if ! fail2ban-client -t >/dev/null 2>&1; then
-        err "پیکربندی fail2ban هنوز خطا دارد:"
+        err "The fail2ban configuration still has an error:"
         fail2ban-client -t || true
         return 1
       fi
@@ -2701,7 +2748,7 @@ install_fail2ban() {
   load_cfg
   ensure_packages fail2ban || return 1
   if ! command -v fail2ban-client >/dev/null 2>&1; then
-    err "fail2ban نصب نشد. روی خانواده RHEL به EPEL نیاز است."
+    err "fail2ban was not installed. On the RHEL family EPEL is required."
     return 1
   fi
   write_fail2ban_config || return 1
@@ -2710,26 +2757,26 @@ install_fail2ban() {
   sleep 1
   if svc_is_active fail2ban; then
     db_set_settings "fail2ban_enabled=1" "ip_limit_action=fail2ban"
-    say "🛡 fail2ban فعال شد؛ jail مربوط به TizroPanel روی $FAIL2BAN_LOG گوش می‌دهد."
-    say "   اقدام محدودیت IP در تنظیمات پنل هم روی Fail2ban گذاشته شد."
+    say "🛡 fail2ban enabled; the TizroPanel jail listens on $FAIL2BAN_LOG."
+    say "   The IP-limit action in the panel settings was also set to Fail2ban."
   else
-    err "fail2ban بالا نیامد؛ لاگش را بررسی کنید (journalctl -u fail2ban)."
+    err "fail2ban did not come up; check its log (journalctl -u fail2ban)."
     return 1
   fi
 }
 
 fail2ban_status() {
   if [ ! -f /etc/fail2ban/jail.d/tizropanel.conf ]; then
-    say "ℹ️ jail مربوط به TizroPanel نصب نیست. نصب: tizropanel fail2ban install"
+    say "ℹ️ jail for TizroPanel is not installed. Install: tizropanel fail2ban install"
     return 0
   fi
   say "🛡 jail: /etc/fail2ban/jail.d/tizropanel.conf"
-  say "📄 لاگ: $FAIL2BAN_LOG"
+  say "📄 Log: $FAIL2BAN_LOG"
   if command -v fail2ban-client >/dev/null 2>&1; then
     fail2ban-client status tizropanel 2>/dev/null \
-      || say "⚠️ fail2ban در حال اجرا نیست یا jail لود نشده (tizropanel fail2ban install)."
+      || say "⚠️ fail2ban is not running or the jail is not loaded (tizropanel fail2ban install)."
   else
-    say "⚠️ fail2ban-client پیدا نشد؛ fail2ban نصب نیست."
+    say "⚠️ fail2ban-client was not found; fail2ban is not installed."
   fi
   svc_status fail2ban
 }
@@ -2737,7 +2784,7 @@ fail2ban_status() {
 fail2ban_banned() {
   need_root
   if ! command -v fail2ban-client >/dev/null 2>&1; then
-    die "fail2ban نصب نیست؛ اول گزینه نصب محدودیت IP را اجرا کنید."
+    die "fail2ban is not installed; first run the IP-limit install option."
   fi
   fail2ban-client status tizropanel
 }
@@ -2746,18 +2793,18 @@ fail2ban_unban() {
   need_root
   local ip="${1:-}"
   if [ -z "$ip" ]; then
-    read_input ip "IP برای رفع بن: " || die "ورودی بسته شد؛ لغو شد."
+    read_input ip "IP to unban: " || die "Input closed; cancelled."
   fi
   case "$ip" in
-    ""|*[!0-9A-Fa-f:.]*) die "IP نامعتبر است: $ip" ;;
+    ""|*[!0-9A-Fa-f:.]*) die "IP is invalid: $ip" ;;
   esac
   if ! command -v fail2ban-client >/dev/null 2>&1; then
-    die "fail2ban نصب نیست."
+    die "fail2ban is not installed."
   fi
   if fail2ban-client set tizropanel unbanip "$ip" >/dev/null 2>&1; then
-    say "✅ بن $ip برداشته شد."
+    say "✅ Ban on $ip removed."
   else
-    die "رفع بن $ip انجام نشد؛ شاید در فهرست بن نیست یا jail فعال نیست."
+    die "Unbanning $ip did not work; it may not be in the ban list or the jail is not active."
   fi
 }
 
@@ -2772,20 +2819,20 @@ do_fail2ban() {
       if [ -f "$FAIL2BAN_LOG" ]; then
         tail -n 100 "$FAIL2BAN_LOG"
       else
-        say "ℹ️ هنوز تخلف محدودیت IP ثبت نشده است."
+        say "ℹ️ No IP-limit violations have been recorded yet."
       fi
       ;;
     "")
-      say "🛡 مدیریت محدودیت IP"
+      say "🛡 Limit management for IP"
       fail2ban_status
-      say " 1) نصب/فعال‌سازی Fail2ban و jail تیزرو‌پنل"
-      say " 2) مشاهده IPهای بن‌شده"
-      say " 3) رفع بن یک IP"
-      say " 4) آخرین تخلف‌های محدودیت IP"
-      say " 5) برداشتن jail تیزرو‌پنل"
-      say " 0) بازگشت"
+      say " 1) Install/enable Fail2ban and the TizroPanel jail"
+      say " 2) View banned IPs"
+      say " 3) Unban an IP"
+      say " 4) Latest limit violations for IP"
+      say " 5) Remove the TizroPanel jail"
+      say " 0) Back"
       local choice=""
-      read_input choice "انتخاب کنید: " || return 0
+      read_input choice "Choose: " || return 0
       case "$choice" in
         1) install_fail2ban ;;
         2) fail2ban_banned ;;
@@ -2793,7 +2840,7 @@ do_fail2ban() {
         4) do_fail2ban log ;;
         5) do_fail2ban uninstall ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     uninstall|remove)
@@ -2801,11 +2848,11 @@ do_fail2ban() {
       remove_fail2ban_config
       db_set_settings "fail2ban_enabled=0" "ip_limit_action=log"
       svc_action restart fail2ban >/dev/null 2>&1 || true
-      say "🗑 jail و فیلتر TizroPanel از fail2ban برداشته شدند (خود fail2ban حذف نشد)."
+      say "🗑 jail and filter of TizroPanel were removed from fail2ban (fail2ban itself was not removed)."
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel fail2ban [install|status|banned|unban IP|log|uninstall]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel fail2ban [install|status|banned|unban IP|log|uninstall]" >&2
       return 2
       ;;
   esac
@@ -2815,7 +2862,7 @@ do_ip_limit() {
   do_fail2ban "${1:-}" "${2:-}"
 }
 
-# ---------- فایروال ----------
+# ---------- Firewall ----------
 firewall_tool() {
   if command -v ufw >/dev/null 2>&1; then
     printf 'ufw'
@@ -2844,18 +2891,18 @@ ssh_port_detect() {
 firewall_status() {
   local tool
   tool="$(firewall_tool)"
-  say "🧱 ابزار فایروال: $tool"
+  say "🧱 Firewall tool: $tool"
   case "$tool" in
     ufw) ufw status verbose || true ;;
     firewalld)
-      firewall-cmd --state 2>/dev/null || say "firewalld در حال اجرا نیست."
+      firewall-cmd --state 2>/dev/null || say "firewalld is not running."
       firewall-cmd --list-all 2>/dev/null || true
       ;;
     iptables) iptables -S INPUT 2>/dev/null | head -n 80 || true ;;
     nftables) nft list ruleset 2>/dev/null | head -n 100 || true ;;
-    none) say "ℹ️ فایروال شناخته‌شده‌ای نصب نیست." ;;
+    none) say "ℹ️ No known firewall is installed." ;;
   esac
-  say "🔌 پورت‌های در حال گوش‌دادن:"
+  say "🔌 Listening ports:"
   if command -v ss >/dev/null 2>&1; then
     ss -tuln 2>/dev/null | head -n 60 || true
   fi
@@ -2864,7 +2911,7 @@ firewall_status() {
 firewall_manage_rule() {
   # $1=allow|delete $2=port $3=tcp|udp|both
   local action="$1" port="$2" proto="${3:-tcp}" tool
-  if ! valid_port "$port"; then die "پورت نامعتبر است: $port"; fi
+  if ! valid_port "$port"; then die "Invalid port: $port"; fi
   case "$proto" in
     tcp|udp) ;;
     both)
@@ -2872,7 +2919,7 @@ firewall_manage_rule() {
       firewall_manage_rule "$action" "$port" udp
       return 0
       ;;
-    *) die "پروتکل باید tcp، udp یا both باشد: $proto" ;;
+    *) die "The protocol must be tcp, udp or both: $proto" ;;
   esac
   tool="$(firewall_tool)"
   case "$tool" in
@@ -2892,7 +2939,7 @@ firewall_manage_rule() {
       elif command -v firewall-offline-cmd >/dev/null 2>&1; then
         firewall-offline-cmd "$flag=$port/$proto"
       else
-        die "firewalld در حال اجرا نیست و firewall-offline-cmd هم پیدا نشد."
+        die "firewalld is not running and firewall-offline-cmd was not found either."
       fi
       ;;
     iptables)
@@ -2909,16 +2956,16 @@ firewall_manage_rule() {
           done
         fi
       done
-      say "⚠️ قانون iptables موقت است و بعد از ری‌استارت ممکن است پاک شود؛ برای قانون دائمی ufw یا firewalld نصب کنید."
+      say "⚠️ The iptables rule is temporary and may be cleared after a restart; install ufw or firewalld for a permanent rule."
       ;;
     *)
-      die "فایروال قابل مدیریتی پیدا نشد؛ اول از همین بخش ufw/firewalld را نصب کنید."
+      die "No manageable firewall was found; first install ufw/firewalld from this section."
       ;;
   esac
   if [ "$action" = "allow" ]; then
-    say "✅ پورت $port/$proto باز شد."
+    say "✅ Port $port/$proto opened."
   else
-    say "✅ قانون بازبودن پورت $port/$proto برداشته شد."
+    say "✅ The open rule for port $port/$proto was removed."
   fi
 }
 
@@ -2928,9 +2975,9 @@ firewall_install_tool() {
   case "$PKG_MANAGER" in
     apt|pacman|apk) ensure_packages ufw ;;
     dnf|yum) ensure_packages firewalld ;;
-    *) die "برای این توزیع نصب خودکار فایروال پشتیبانی نمی‌شود." ;;
+    *) die "Automatic firewall installation is not supported for this distro." ;;
   esac
-  say "✅ ابزار فایروال نصب شد؛ هنوز خودکار فعال نشده است."
+  say "✅ Firewall tool installed; it has not been enabled automatically yet."
   firewall_status
 }
 
@@ -2945,9 +2992,9 @@ firewall_enable() {
     firewall_install_tool
     tool="$(firewall_tool)"
   fi
-  say "⚠️ قبل از فعال‌سازی، پورت SSH ($ssh_port/tcp) و پنل ($CFG_PORT/tcp) باز می‌شوند تا دسترسی قطع نشود."
-  if ! confirm_strict "فایروال فعال شود؟"; then
-    say "لغو شد."
+  say "⚠️ Before enabling, the SSH port ($ssh_port/tcp) and panel port ($CFG_PORT/tcp) are opened so access is not cut off."
+  if ! confirm_strict "Enable the firewall?"; then
+    say "Cancelled."
     return 0
   fi
   firewall_manage_rule allow "$ssh_port" tcp
@@ -2960,9 +3007,9 @@ firewall_enable() {
       firewall_manage_rule allow "$ssh_port" tcp
       firewall_manage_rule allow "$CFG_PORT" tcp
       ;;
-    *) die "فعال‌سازی خودکار این فایروال پشتیبانی نمی‌شود: $tool" ;;
+    *) die "Automatic enabling of this firewall is not supported: $tool" ;;
   esac
-  say "🧱 فایروال فعال شد."
+  say "🧱 Firewall enabled."
   firewall_status
 }
 
@@ -2970,8 +3017,8 @@ firewall_disable() {
   need_root
   local tool
   tool="$(firewall_tool)"
-  if ! confirm_strict "فایروال غیرفعال شود؟"; then
-    say "لغو شد."
+  if ! confirm_strict "Disable the firewall?"; then
+    say "Cancelled."
     return 0
   fi
   case "$tool" in
@@ -2980,9 +3027,9 @@ firewall_disable() {
       svc_action stop firewalld
       svc_disable firewalld
       ;;
-    *) die "غیرفعال‌سازی خودکار این فایروال پشتیبانی نمی‌شود: $tool" ;;
+    *) die "Automatic disabling of this firewall is not supported: $tool" ;;
   esac
-  say "🧱 فایروال غیرفعال شد."
+  say "🧱 Firewall disabled."
 }
 
 do_firewall() {
@@ -2997,21 +3044,21 @@ do_firewall() {
     "")
       need_root
       if is_installed; then load_cfg; fi
-      say "🧱 مدیریت فایروال تیزرو"
+      say "🧱 Tizro firewall management"
       firewall_status
-      say " 1) بازکردن پورت پنل (${CFG_PORT}/tcp)"
-      say " 2) بازکردن پورت دلخواه"
-      say " 3) بستن/حذف قانون پورت دلخواه"
-      say " 4) نصب ابزار فایروال مناسب توزیع"
-      say " 5) فعال‌کردن فایروال (با حفظ SSH و پنل)"
-      say " 6) غیرفعال‌کردن فایروال"
-      say " 0) بازگشت"
-      read_input choice "انتخاب کنید: " || return 0
+      say " 1) Open the panel port (${CFG_PORT}/tcp)"
+      say " 2) Open a custom port"
+      say " 3) Close/remove a custom port rule"
+      say " 4) Install the firewall tool suitable for the distro"
+      say " 5) Enable the firewall (keeping SSH and panel)"
+      say " 6) Disable the firewall"
+      say " 0) Back"
+      read_input choice "Choose: " || return 0
       case "$choice" in
         1) firewall_manage_rule allow "$CFG_PORT" tcp ;;
         2|3)
-          read_input port "پورت: " || die "لغو شد."
-          read_input proto "پروتکل tcp/udp/both (خالی = tcp): " || proto=""
+          read_input port "Port: " || die "Cancelled."
+          read_input proto "Protocol tcp/udp/both (empty = tcp): " || proto=""
           if [ -z "$proto" ]; then proto="tcp"; fi
           if [ "$choice" = "2" ]; then
             firewall_manage_rule allow "$port" "$proto"
@@ -3023,18 +3070,18 @@ do_firewall() {
         5) firewall_enable ;;
         6) firewall_disable ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel firewall [status|allow پورت پروتکل|delete پورت پروتکل|install|enable|disable]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel firewall [status|allow port protocol|delete port protocol|install|enable|disable]" >&2
       return 2
       ;;
   esac
 }
 
-# ---------- فورواردینگ SSH ----------
+# ---------- Forwarding for SSH ----------
 sshd_bin() {
   if command -v sshd >/dev/null 2>&1; then
     command -v sshd
@@ -3057,17 +3104,17 @@ ssh_forwarding_status() {
   local bin
   bin="$(sshd_bin 2>/dev/null || true)"
   if [ -z "$bin" ]; then
-    say "ℹ️ OpenSSH Server (sshd) پیدا نشد."
+    say "ℹ️ OpenSSH Server (sshd) was not found."
     return 0
   fi
-  say "🔀 فورواردینگ SSH"
-  say "   پورت SSH: $(ssh_port_detect)"
+  say "🔀 Forwarding for SSH"
+  say "   Port for SSH: $(ssh_port_detect)"
   say "   AllowTcpForwarding: $(ssh_effective_value allowtcpforwarding)"
   say "   GatewayPorts: $(ssh_effective_value gatewayports)"
   say "   PermitTunnel: $(ssh_effective_value permittunnel)"
   say "   X11Forwarding: $(ssh_effective_value x11forwarding)"
   if command -v ss >/dev/null 2>&1; then
-    say "🔌 اتصال‌های فعلی SSH:"
+    say "🔌 Current connections for SSH:"
     ss -tnp state established "( sport = :$(ssh_port_detect) )" 2>/dev/null | head -n 30 || true
   fi
 }
@@ -3075,8 +3122,8 @@ ssh_forwarding_status() {
 ssh_write_setting() {
   local key="$1" value="$2" config="/etc/ssh/sshd_config" target=""
   local bin backup=""
-  bin="$(sshd_bin)" || die "sshd پیدا نشد."
-  if [ ! -f "$config" ]; then die "فایل تنظیمات SSH پیدا نشد: $config"; fi
+  bin="$(sshd_bin)" || die "sshd was not found."
+  if [ ! -f "$config" ]; then die "SSH configuration file not found: $config"; fi
   if grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/' "$config"; then
     mkdir -p /etc/ssh/sshd_config.d
     target="/etc/ssh/sshd_config.d/60-tizropanel-forwarding.conf"
@@ -3118,9 +3165,9 @@ PY
   chmod 644 "$target"
   if ! "$bin" -t -f "$config"; then
     cp -a "$backup" "$target"
-    die "تنظیم SSH معتبر نشد و فایل قبلی برگشت: $backup"
+    die "The SSH setting did not validate and the previous file was restored: $backup"
   fi
-  say "✅ $key روی $value گذاشته شد. بکاپ: $backup"
+  say "✅ $key set to $value. Backup: $backup"
 }
 
 ssh_reload() {
@@ -3132,14 +3179,14 @@ ssh_reload() {
     elif systemctl cat sshd.service >/dev/null 2>&1; then
       systemctl reload sshd || systemctl restart sshd
     else
-      die "سرویس ssh/sshd در systemd پیدا نشد."
+      die "The ssh/sshd service was not found in systemd."
     fi
   elif [ "$SVC_MANAGER" = "openrc" ]; then
     rc-service sshd reload || rc-service sshd restart
   else
-    die "مدیر سرویس پیدا نشد."
+    die "No service manager was found."
   fi
-  say "🔀 سرویس SSH بارگذاری مجدد شد."
+  say "🔀 SSH service reloaded."
 }
 
 do_ssh_forwarding() {
@@ -3148,8 +3195,8 @@ do_ssh_forwarding() {
     status) ssh_forwarding_status ;;
     enable|on)
       need_root
-      say "⚠️ فعال‌کردن فورواردینگ SSH می‌تواند مسیر دورزدن محدودیت‌های شبکه بسازد؛ فقط برای کاربران مطمئن فعال کنید."
-      if confirm "فورواردینگ TCP از راه SSH فعال شود؟"; then
+      say "⚠️ Enabling SSH forwarding can create a path to bypass network restrictions; enable it only for trusted users."
+      if confirm "Enable TCP forwarding over SSH?"; then
         ssh_write_setting AllowTcpForwarding yes
         ssh_reload
       fi
@@ -3162,8 +3209,8 @@ do_ssh_forwarding() {
       ;;
     gateway-on)
       need_root
-      say "⚠️ GatewayPorts اجازه می‌دهد پورت فورواردشده روی همه اینترفیس‌ها شنیده شود."
-      if confirm_strict "GatewayPorts روی clientspecified گذاشته شود؟"; then
+      say "⚠️ GatewayPorts lets the forwarded port be heard on all interfaces."
+      if confirm_strict "GatewayPorts set to clientspecified?"; then
         ssh_write_setting GatewayPorts clientspecified
         ssh_reload
       fi
@@ -3177,13 +3224,13 @@ do_ssh_forwarding() {
     "")
       need_root
       ssh_forwarding_status
-      say " 1) فعال‌کردن فورواردینگ TCP"
-      say " 2) غیرفعال‌کردن فورواردینگ و GatewayPorts"
-      say " 3) فعال‌کردن GatewayPorts (clientspecified)"
-      say " 4) غیرفعال‌کردن GatewayPorts"
-      say " 5) بارگذاری مجدد سرویس SSH"
-      say " 0) بازگشت"
-      read_input choice "انتخاب کنید: " || return 0
+      say " 1) Enable forwarding for TCP"
+      say " 2) Disable forwarding and GatewayPorts"
+      say " 3) Enable GatewayPorts (clientspecified)"
+      say " 4) Disable GatewayPorts"
+      say " 5) Reload the service of SSH"
+      say " 0) Back"
+      read_input choice "Choose: " || return 0
       case "$choice" in
         1) do_ssh_forwarding enable ;;
         2) do_ssh_forwarding disable ;;
@@ -3191,20 +3238,20 @@ do_ssh_forwarding() {
         4) do_ssh_forwarding gateway-off ;;
         5) ssh_reload ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel ssh-forwarding [status|enable|disable|gateway-on|gateway-off|reload]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel ssh-forwarding [status|enable|disable|gateway-on|gateway-off|reload]" >&2
       return 2
       ;;
   esac
 }
 
-# ---------- PostgreSQL اختیاری ----------
-# تیزرو‌پنل خودش SQLite دارد؛ این بخش فقط سرور PostgreSQL جدا را برای
-# کاربردهای دیگر مدیریت می‌کند و دیتابیس پنل را جابه‌جا نمی‌کند.
+# ---------- PostgreSQL ---------- Optional ----------
+# TizroPanel itself uses SQLite; this section only manages a separate PostgreSQL server for
+# other uses and does not move the panel database.
 postgres_psql() {
   if id postgres >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
     runuser -u postgres -- psql "$@"
@@ -3220,11 +3267,11 @@ postgres_psql() {
 }
 
 postgres_status() {
-  say "🐘 PostgreSQL اختیاری (دیتابیس خود تیزرو‌پنل SQLite است)"
+  say "🐘 PostgreSQL optional (TizroPanel's own database is SQLite)"
   if command -v psql >/dev/null 2>&1; then
-    say "   نسخه کلاینت: $(psql --version 2>/dev/null | head -n 1)"
+    say "   Client version: $(psql --version 2>/dev/null | head -n 1)"
   else
-    say "   psql نصب نیست."
+    say "   psql is not installed."
   fi
   svc_status postgresql
   if command -v pg_isready >/dev/null 2>&1; then
@@ -3265,9 +3312,9 @@ postgres_install() {
   svc_action start postgresql || svc_action restart postgresql
   sleep 1
   if svc_is_active postgresql; then
-    say "✅ PostgreSQL نصب و در حال اجراست."
+    say "✅ PostgreSQL installed and running."
   else
-    err "PostgreSQL بالا نیامد؛ لاگ سرویس postgresql را بررسی کنید."
+    err "PostgreSQL did not come up; check the postgresql service log."
     return 1
   fi
   postgres_status
@@ -3284,19 +3331,19 @@ postgres_create() {
   need_root
   local db="${1:-}" user="${2:-}" password="${TIZROPANEL_POSTGRES_PASSWORD:-}"
   if ! command -v psql >/dev/null 2>&1; then
-    die "PostgreSQL نصب نیست؛ اول tizropanel postgres install را اجرا کنید."
+    die "PostgreSQL is not installed; first run tizropanel postgres install."
   fi
   if [ -z "$db" ]; then
-    read_input db "نام دیتابیس تازه: " || die "لغو شد."
+    read_input db "New database name: " || die "Cancelled."
   fi
   if [ -z "$user" ]; then
-    read_input user "نام کاربر دیتابیس: " || die "لغو شد."
+    read_input user "Database username: " || die "Cancelled."
   fi
   if ! valid_pg_identifier "$db" || ! valid_pg_identifier "$user"; then
-    die "نام دیتابیس/کاربر فقط حرف، عدد و _ می‌تواند داشته باشد و نباید با عدد شروع شود."
+    die "Database/username names may only contain letters, digits and _ and must not start with a digit."
   fi
   if [ -z "$password" ] && [ -t 0 ]; then
-    read_secret password "رمز کاربر دیتابیس (خالی = ساخت تصادفی): " || password=""
+    read_secret password "Database user password (empty = generate randomly): " || password=""
   fi
   if [ -z "$password" ]; then password="$(rand_hex 16)"; fi
   local escaped_password role_exists db_exists
@@ -3336,31 +3383,31 @@ postgres_create() {
     } > "$cred_file"
   )
   chmod 600 "$cred_file"
-  say "✅ دیتابیس PostgreSQL ساخته/به‌روز شد: $db (کاربر: $user)"
-  say "🔑 اطلاعات اتصال در $cred_file ذخیره شد (chmod 600)."
+  say "✅ PostgreSQL database created/updated: $db (user: $user)"
+  say "🔑 Connection details saved in $cred_file (chmod 600)."
 }
 
 postgres_backup() {
   need_root
   local db="${1:-}" file=""
   if [ -z "$db" ]; then
-    read_input db "نام دیتابیس برای بکاپ: " || die "لغو شد."
+    read_input db "Database name for backup: " || die "Cancelled."
   fi
-  if ! valid_pg_identifier "$db"; then die "نام دیتابیس نامعتبر است: $db"; fi
+  if ! valid_pg_identifier "$db"; then die "Invalid database name: $db"; fi
   mkdir -p "$BACKUP_DIR"
   chmod 700 "$BACKUP_DIR"
   file="$BACKUP_DIR/postgresql-$db-$(date +%Y%m%d-%H%M%S).sql"
   if id postgres >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
     if ! runuser -u postgres -- pg_dump "$db" > "$file"; then
       rm -f "$file"
-      die "بکاپ PostgreSQL ناموفق بود."
+      die "PostgreSQL backup failed."
     fi
   elif ! pg_dump "$db" > "$file"; then
     rm -f "$file"
-    die "بکاپ PostgreSQL ناموفق بود."
+    die "PostgreSQL backup failed."
   fi
   chmod 600 "$file"
-  say "💾 بکاپ PostgreSQL ساخته شد: $file"
+  say "💾 PostgreSQL backup created: $file"
 }
 
 do_postgres() {
@@ -3369,7 +3416,7 @@ do_postgres() {
     status) postgres_status ;;
     install) postgres_install ;;
     start) need_root; svc_action start postgresql; postgres_status ;;
-    stop) need_root; svc_action stop postgresql; say "⏹ PostgreSQL خاموش شد." ;;
+    stop) need_root; svc_action stop postgresql; say "⏹ PostgreSQL stopped." ;;
     restart) need_root; svc_action restart postgresql; postgres_status ;;
     create) postgres_create "${2:-}" "${3:-}" ;;
     backup) postgres_backup "${2:-}" ;;
@@ -3380,15 +3427,15 @@ do_postgres() {
     "")
       need_root
       postgres_status
-      say " 1) نصب PostgreSQL"
-      say " 2) روشن‌کردن"
-      say " 3) خاموش‌کردن"
-      say " 4) ری‌استارت"
-      say " 5) ساخت دیتابیس و کاربر"
-      say " 6) بکاپ یک دیتابیس"
-      say " 7) فهرست دیتابیس‌ها"
-      say " 0) بازگشت"
-      read_input choice "انتخاب کنید: " || return 0
+      say " 1) Install PostgreSQL"
+      say " 2) Start"
+      say " 3) Stop"
+      say " 4) Restart"
+      say " 5) Create database and user"
+      say " 6) Back up a database"
+      say " 7) List databases"
+      say " 0) Back"
+      read_input choice "Choose: " || return 0
       case "$choice" in
         1) postgres_install ;;
         2) do_postgres start ;;
@@ -3398,25 +3445,25 @@ do_postgres() {
         6) postgres_backup "" ;;
         7) do_postgres list ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel postgres [status|install|start|stop|restart|create db user|backup db|list]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel postgres [status|install|start|stop|restart|create db user|backup db|list]" >&2
       return 2
       ;;
   esac
 }
 
-# ---------- BBR و تست سرعت ----------
+# ---------- BBR and speedtest ----------
 bbr_status() {
-  say "🚀 کنترل ازدحام TCP"
-  say "   الگوریتم فعلی: $(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || printf 'نامشخص')"
-  say "   صف پیش‌فرض: $(sysctl -n net.core.default_qdisc 2>/dev/null || printf 'نامشخص')"
-  say "   الگوریتم‌های موجود: $(sysctl -n net.ipv4.tcp_available_congestion_control 2>/dev/null || printf 'نامشخص')"
+  say "🚀 Congestion control for TCP"
+  say "   Current algorithm: $(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || printf 'unknown')"
+  say "   Default queue: $(sysctl -n net.core.default_qdisc 2>/dev/null || printf 'unknown')"
+  say "   Available algorithms: $(sysctl -n net.ipv4.tcp_available_congestion_control 2>/dev/null || printf 'unknown')"
   if [ -f /etc/sysctl.d/60-tizropanel-bbr.conf ]; then
-    say "   تنظیم دائمی تیزرو‌پنل: /etc/sysctl.d/60-tizropanel-bbr.conf"
+    say "   TizroPanel persistent setting: /etc/sysctl.d/60-tizropanel-bbr.conf"
   fi
 }
 
@@ -3436,9 +3483,9 @@ EOF
       chmod 644 /etc/sysctl.d/60-tizropanel-bbr.conf
       if sysctl -p /etc/sysctl.d/60-tizropanel-bbr.conf >/dev/null 2>&1 \
          && [ "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)" = "bbr" ]; then
-        say "✅ BBR فعال شد و بعد از ری‌استارت هم می‌ماند."
+        say "✅ BBR enabled and persists after restart."
       else
-        err "BBR روی این کرنل/کانتینر فعال نشد؛ فایل تنظیم ذخیره شد ولی الگوریتم فعلی عوض نشده است."
+        err "BBR was not enabled on this kernel/container; the setting file was saved but the current algorithm has not changed."
         bbr_status
         return 1
       fi
@@ -3449,25 +3496,25 @@ EOF
       rm -f /etc/sysctl.d/60-tizropanel-bbr.conf
       sysctl -w net.ipv4.tcp_congestion_control=cubic >/dev/null 2>&1 || true
       sysctl -w net.core.default_qdisc=fq_codel >/dev/null 2>&1 || true
-      say "ℹ️ تنظیم دائمی BBR برداشته شد و الگوریتم فعلی روی cubic گذاشته شد."
+      say "ℹ️ The persistent BBR setting was removed and the current algorithm was set to cubic."
       bbr_status
       ;;
     "")
       bbr_status
-      say " 1) فعال‌کردن BBR"
-      say " 2) غیرفعال‌کردن BBR"
-      say " 0) بازگشت"
-      read_input choice "انتخاب کنید: " || return 0
+      say " 1) Enable BBR"
+      say " 2) Disable BBR"
+      say " 0) Back"
+      read_input choice "Choose: " || return 0
       case "$choice" in
         1) do_bbr enable ;;
         2) do_bbr disable ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel bbr [status|enable|disable]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel bbr [status|enable|disable]" >&2
       return 2
       ;;
   esac
@@ -3482,24 +3529,24 @@ speedtest_install() {
     aarch64|arm64) arch="aarch64" ;;
     armv7l|armv7*) arch="armhf" ;;
     i386|i686) arch="i386" ;;
-    *) die "Speedtest رسمی Ookla برای معماری $(uname -m) در این نصب‌کننده پشتیبانی نمی‌شود." ;;
+    *) die "Speedtest official from Ookla for architecture $(uname -m) is not supported in this installer." ;;
   esac
   url="${TIZROPANEL_SPEEDTEST_URL:-https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-${arch}.tgz}"
-  say "⬇️ دانلود Speedtest رسمی Ookla از $url ..."
+  say "⬇️ Downloading official Ookla Speedtest from $url ..."
   tmp="$(mktemp -d)"
   TMP_DIRS+=("$tmp")
   curl -fL --retry 3 --connect-timeout 15 -o "$tmp/speedtest.tgz" "$url" \
-    || die "دانلود Speedtest ناموفق بود."
+    || die "Downloading Speedtest failed."
   tar -xzf "$tmp/speedtest.tgz" -C "$tmp" \
-    || die "بازکردن بسته Speedtest ناموفق بود."
+    || die "Extracting the Speedtest package failed."
   if [ ! -f "$tmp/speedtest" ]; then
-    die "باینری speedtest داخل بسته پیدا نشد."
+    die "The speedtest binary was not found inside the package."
   fi
   chmod +x "$tmp/speedtest"
   "$tmp/speedtest" --version >/dev/null 2>&1 \
-    || die "باینری Speedtest روی این سرور اجرا نمی‌شود."
+    || die "The Speedtest binary does not run on this server."
   install -m 755 "$tmp/speedtest" /usr/local/bin/speedtest
-  say "✅ Speedtest نصب شد: $(/usr/local/bin/speedtest --version 2>/dev/null | head -n 1)"
+  say "✅ Speedtest installed: $(/usr/local/bin/speedtest --version 2>/dev/null | head -n 1)"
 }
 
 do_speedtest() {
@@ -3508,44 +3555,44 @@ do_speedtest() {
     install) speedtest_install ;;
     run|"")
       if [ -z "$mode" ] && [ "${TIZROPANEL_FROM_MENU:-}" = "1" ]; then
-        say "⚡ تست سرعت سرور (Ookla)"
+        say "⚡ Server speedtest (Ookla)"
         if command -v speedtest >/dev/null 2>&1; then
-          say "   نصب است: $(speedtest --version 2>/dev/null | head -n 1)"
+          say "   Installed: $(speedtest --version 2>/dev/null | head -n 1)"
         else
-          say "   Speedtest رسمی هنوز نصب نیست."
+          say "   Speedtest official is not installed yet."
         fi
-        say " 1) اجرای تست سرعت"
-        say " 2) نصب/به‌روزرسانی Speedtest رسمی"
-        say " 0) بازگشت"
-        read_input choice "انتخاب کنید: " || return 0
+        say " 1) Run the speedtest"
+        say " 2) Install/update official Speedtest"
+        say " 0) Back"
+        read_input choice "Choose: " || return 0
         case "$choice" in
           1) ;;
           2) speedtest_install; return 0 ;;
           0) return 0 ;;
-          *) say "⚠️ انتخاب نامعتبر است."; return 0 ;;
+          *) say "⚠️ Invalid choice."; return 0 ;;
         esac
       fi
       need_root
       if ! command -v speedtest >/dev/null 2>&1; then
-        if confirm "Speedtest رسمی Ookla نصب شود؟"; then
+        if confirm "Speedtest official from Ookla: install?"; then
           speedtest_install
         else
-          say "لغو شد."
+          say "Cancelled."
           return 0
         fi
       fi
-      say "⚡ اجرای تست سرعت؛ ممکن است کمی طول بکشد ..."
+      say "⚡ Running the speedtest; it may take a little while ..."
       speedtest --accept-license --accept-gdpr
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel speedtest [run|install]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel speedtest [run|install]" >&2
       return 2
       ;;
   esac
 }
 
-# ---------- فایل‌های geo ----------
+# ---------- Files geo ----------
 update_geo_files() {
   need_root
   ensure_packages || return 1
@@ -3559,26 +3606,26 @@ update_geo_files() {
     else
       url="${TIZROPANEL_GEOSITE_URL:-https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat}"
     fi
-    say "⬇️ دانلود $name ..."
+    say "⬇️ Downloading $name ..."
     if ! curl -fL --retry 3 --connect-timeout 15 -o "$tmp/$name" "$url"; then
-      err "دانلود $name ناموفق بود: $url"
+      err "Downloading $name failed: $url"
       return 1
     fi
     local size
     size="$(wc -c < "$tmp/$name" | tr -d ' ')"
     if [ "$size" -lt 10240 ]; then
-      err "فایل $name مشکوک است (فقط $size بایت)؛ جایگزین نشد."
+      err "File $name is suspicious (only $size bytes); not replaced."
       return 1
     fi
     if [ -f "$XRAY_SHARE_DIR/$name" ]; then
       cp -a "$XRAY_SHARE_DIR/$name" "$XRAY_SHARE_DIR/$name.bak"
     fi
     install -m 644 "$tmp/$name" "$XRAY_SHARE_DIR/$name"
-    say "✅ $name به‌روز شد ($size بایت)."
+    say "✅ $name updated ($size bytes)."
   done
   if is_installed && svc_is_active xray; then
     svc_action restart xray || true
-    say "🔄 Xray ری‌استارت شد تا فایل‌های geo تازه را بخواند."
+    say "🔄 Xray restarted to read the fresh geo files."
   fi
 }
 
@@ -3586,24 +3633,24 @@ do_geo() {
   update_geo_files
 }
 
-# ---------- انتخاب نسخه Xray ----------
+# ---------- Choosing the version of Xray ----------
 do_xray_version() {
   need_root
   ensure_packages || return 1
   if [ -x "$XRAY_BIN" ]; then
-    say "🧠 نسخه فعلی: $("$XRAY_BIN" version 2>/dev/null | head -n 1)"
+    say "🧠 Current version: $("$XRAY_BIN" version 2>/dev/null | head -n 1)"
   else
-    say "ℹ️ Xray هنوز نصب نیست."
+    say "ℹ️ Xray is not installed yet."
   fi
   local version="${1:-}"
   if [ -z "$version" ]; then
-    say "آخرین نسخه‌ها:"
+    say "Latest versions:"
     curl -fsSL --max-time 15 \
       "https://api.github.com/repos/XTLS/Xray-core/releases?per_page=10" 2>/dev/null \
       | grep -o '"tag_name": *"[^"]*"' | cut -d'"' -f4 \
-      | sed 's/^/  /' || say "  (فهرست نسخه‌ها گرفته نشد)"
-    read_input version "نسخه موردنظر (خالی = آخرین، q = لغو): " || return 0
-    case "$version" in q|Q) say "لغو شد."; return 0 ;; esac
+      | sed 's/^/  /' || say "  (the version list could not be fetched)"
+    read_input version "Desired version (empty = latest, q = cancel): " || return 0
+    case "$version" in q|Q) say "Cancelled."; return 0 ;; esac
     if [ -z "$version" ]; then version="latest"; fi
   fi
   if is_installed; then load_cfg; fi
@@ -3618,11 +3665,11 @@ do_xray_version() {
     svc_action restart xray || true
     if verify_services; then
       write_install_result
-      say "✅ Xray به نسخه درخواستی رفت و سرویس‌ها سالم‌اند."
+      say "✅ Xray moved to the requested version and the services are healthy."
     else
-      err "Xray عوض شد ولی سرویسی بالا نیامد."
+      err "Xray was changed but a service did not come up."
       if [ -f "$XRAY_BIN.bak" ]; then
-        say "↩️ برگرداندن باینری قبلی Xray ..."
+        say "↩️ Restoring the previous binary of Xray ..."
         install -m 755 "$XRAY_BIN.bak" "$XRAY_BIN"
         svc_action restart xray || true
       fi
@@ -3631,7 +3678,7 @@ do_xray_version() {
   fi
 }
 
-# ---------- سرویس‌های جانبی: TUIC و AmneziaWG ----------
+# ---------- Sidecar services: TUIC and AmneziaWG ----------
 install_tuic() {
   need_root
   ensure_packages || return 1
@@ -3641,7 +3688,7 @@ install_tuic() {
   case "$(uname -m)" in
     x86_64|amd64) gh_arch="x86_64" ;;
     aarch64|arm64) gh_arch="aarch64" ;;
-    *) err "tuic-server برای معماری $(uname -m) باینری رسمی ندارد."; return 1 ;;
+    *) err "tuic-server has no official binary for architecture $(uname -m)."; return 1 ;;
   esac
   local tag="${TIZROPANEL_TUIC_VERSION:-}" url=""
   if [ -n "$tag" ]; then
@@ -3653,28 +3700,28 @@ install_tuic() {
     url="$(github_asset_url "EAimTY/tuic" "tuic-server.*${gh_arch}")"
   fi
   if [ -z "$url" ]; then
-    err "باینری tuic-server از گیت‌هاب پیدا نشد (محدودیت نرخ API یا شبکه؟). نسخه را با TIZROPANEL_TUIC_VERSION مشخص کنید."
+    err "The tuic-server binary was not found on GitHub (API rate limit or network?). Specify the version with TIZROPANEL_TUIC_VERSION."
     return 1
   fi
   local tmp
   tmp="$(mktemp -d)"
   TMP_DIRS+=("$tmp")
-  say "⬇️ دانلود tuic-server از $url ..."
+  say "⬇️ Downloading tuic-server from $url ..."
   curl -fL --retry 3 --connect-timeout 15 -o "$tmp/tuic-server" "$url" \
-    || { err "دانلود tuic-server ناموفق بود."; return 1; }
+    || { err "Downloading tuic-server failed."; return 1; }
   verify_sha256 "$tmp/tuic-server" "${url}.sha256" "${TIZROPANEL_TUIC_SHA256:-}"
   chmod +x "$tmp/tuic-server"
   if ! "$tmp/tuic-server" --help >/dev/null 2>&1 && ! "$tmp/tuic-server" -h >/dev/null 2>&1; then
-    err "باینری tuic-server دانلودشده روی این سرور اجرا نمی‌شود."
+    err "The downloaded tuic-server binary does not run on this server."
     return 1
   fi
   install -m 755 "$tmp/tuic-server" "$TUIC_BIN"
   mkdir -p "$TUIC_DIR"
   local port="${TIZROPANEL_TUIC_PORT:-8443}"
-  if ! valid_port "$port"; then err "TIZROPANEL_TUIC_PORT نامعتبر است: $port"; return 1; fi
+  if ! valid_port "$port"; then err "TIZROPANEL_TUIC_PORT is invalid: $port"; return 1; fi
   if [ ! -f "$TUIC_DIR/config.json" ]; then
-    # کانفیگ آماده با uuid/رمز تصادفی و گواهی self-signed؛ همین مقادیر
-    # باید در اینباند TUIC پنل هم وارد شوند.
+    # Ready config with random uuid/password and a self-signed certificate; the same values
+    # must also be entered in the panel TUIC inbound.
     if is_installed; then load_cfg; fi
     local host="$CFG_PUBLIC_HOST" uuid="" password="" san=""
     if [ -z "$host" ]; then host="$(detect_public_ip)"; fi
@@ -3689,7 +3736,7 @@ install_tuic() {
     openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
       -keyout "$TUIC_DIR/key.pem" -out "$TUIC_DIR/cert.pem" \
       -subj "/CN=$host" -addext "subjectAltName=$san" >/dev/null 2>&1 \
-      || { err "ساخت گواهی TUIC ناموفق بود."; return 1; }
+      || { err "Creating the TUIC certificate failed."; return 1; }
     cat > "$TUIC_DIR/config.json" <<EOF
 {
   "server": "[::]:$port",
@@ -3717,10 +3764,10 @@ EOF
       printf 'TIZROPANEL_TUIC_HOST=%s\n' "$host"
     } > "$TUIC_DIR/tizropanel-tuic.env"
     chmod 600 "$TUIC_DIR/tizropanel-tuic.env"
-    say "🧩 کانفیگ TUIC ساخته شد: پورت $port/udp ، uuid=$uuid"
-    say "   رمز و جزئیات در $TUIC_DIR/tizropanel-tuic.env است؛ در اینباند TUIC پنل همین uuid/رمز/پورت را وارد کنید."
+    say "🧩 TUIC config created: port $port/udp , uuid=$uuid"
+    say "   The password and details are in $TUIC_DIR/tizropanel-tuic.env; enter the same uuid/password/port in the panel TUIC inbound."
   else
-    say "ℹ️ کانفیگ موجود $TUIC_DIR/config.json حفظ شد."
+    say "ℹ️ Existing config $TUIC_DIR/config.json kept."
     port="$(env_get TIZROPANEL_TUIC_PORT "$TUIC_DIR/tizropanel-tuic.env")"
     if [ -z "$port" ]; then port="8443"; fi
   fi
@@ -3764,10 +3811,10 @@ EOF
   firewall_allow "$port" udp
   sleep 1
   if svc_is_active tuic-server; then
-    say "✅ tuic-server در حال اجراست (پورت $port/udp)."
+    say "✅ tuic-server is running (port $port/udp)."
     if is_installed; then load_cfg; write_install_result; fi
   else
-    err "tuic-server بالا نیامد؛ لاگ: journalctl -u tuic-server"
+    err "tuic-server did not come up; log: journalctl -u tuic-server"
     return 1
   fi
 }
@@ -3776,18 +3823,18 @@ install_amneziawg() {
   need_root
   ensure_packages || return 1
   if command -v awg >/dev/null 2>&1 && command -v awg-quick >/dev/null 2>&1; then
-    say "✅ amneziawg-tools از قبل نصب است: $(command -v awg)"
+    say "✅ amneziawg-tools is already installed: $(command -v awg)"
     return 0
   fi
-  say "📦 تلاش برای نصب amneziawg-tools از مخزن توزیع ..."
+  say "📦 Trying to install amneziawg-tools from the distro repository ..."
   if pkg_install amneziawg-tools && command -v awg >/dev/null 2>&1; then
-    say "✅ amneziawg-tools نصب شد."
-    say "ℹ️ برای کارکرد واقعی، ماژول کرنل AmneziaWG (یا DKMS) هم لازم است؛ ابزارها به‌تنهایی تونل نمی‌سازند."
+    say "✅ amneziawg-tools installed."
+    say "ℹ️ For real operation, the AmneziaWG kernel module (or DKMS) is also required; the tools alone do not build a tunnel."
     return 0
   fi
-  say "⚠️ amneziawg-tools در مخزن پیش‌فرض این توزیع نیست."
-  # جایگزین فضای کاربر: amneziawg-go (بدون ماژول کرنل کار می‌کند، ولی
-  # awg/awg-quick نیست و پنل باید خودش اینترفیس را مدیریت کند).
+  say "⚠️ amneziawg-tools is not in this distro's default repository."
+  # Userspace alternative: amneziawg-go (works without a kernel module, but
+  # awg/awg-quick is absent and the panel must manage the interface itself).
   local gh_arch=""
   case "$(uname -m)" in
     x86_64|amd64) gh_arch="amd64|x86_64" ;;
@@ -3801,7 +3848,7 @@ install_amneziawg() {
       local tmp
       tmp="$(mktemp -d)"
       TMP_DIRS+=("$tmp")
-      say "⬇️ دانلود amneziawg-go (پیاده‌سازی فضای کاربر) از $url ..."
+      say "⬇️ Downloading amneziawg-go (userspace implementation) from $url ..."
       if curl -fL --retry 3 --connect-timeout 15 -o "$tmp/amneziawg-go" "$url"; then
         case "$url" in
           *.tar.gz|*.tgz) tar -xzf "$tmp/amneziawg-go" -C "$tmp" 2>/dev/null || true ;;
@@ -3811,15 +3858,15 @@ install_amneziawg() {
         bin="$(find "$tmp" -maxdepth 2 -type f -name 'amneziawg-go*' ! -name '*.tar.gz' ! -name '*.zip' | head -n 1)"
         if [ -n "$bin" ]; then
           install -m 755 "$bin" "$AWG_GO_BIN"
-          say "✅ amneziawg-go در $AWG_GO_BIN نصب شد."
-          say "ℹ️ این awg/awg-quick نیست؛ برای ابزار رسمی مخزن Amnezia را اضافه کنید (Ubuntu: ppa:amnezia/ppa ، Fedora: COPR مربوطه ، Arch: AUR) و ماژول کرنل/DKMS را هم نصب کنید."
+          say "✅ amneziawg-go installed at $AWG_GO_BIN."
+          say "ℹ️ This is not awg/awg-quick; for the official tools add the Amnezia repository (Ubuntu: ppa:amnezia/ppa , Fedora: the relevant COPR , Arch: AUR) and also install the kernel module/DKMS."
           return 0
         fi
       fi
-      err "دانلود/بازکردن amneziawg-go ناموفق بود."
+      err "Downloading/extracting amneziawg-go failed."
     fi
   fi
-  err "نصب AmneziaWG کامل نشد. راه رسمی: افزودن مخزن Amnezia (Ubuntu: ppa:amnezia/ppa ، Fedora/RHEL: COPR ، Arch: AUR بسته amneziawg-tools) + ماژول کرنل یا DKMS، بعد دوباره: tizropanel sidecars amneziawg"
+  err "AmneziaWG installation did not complete. Official route: add the Amnezia repository (Ubuntu: ppa:amnezia/ppa , Fedora/RHEL: COPR , Arch: AUR package amneziawg-tools) + kernel module or DKMS, then again: tizropanel sidecars amneziawg"
   return 1
 }
 
@@ -3827,18 +3874,18 @@ sidecars_status() {
   if [ -x "$TUIC_BIN" ]; then
     say "🧩 tuic-server: $TUIC_BIN"
     if [ -f "$TUIC_DIR/tizropanel-tuic.env" ]; then
-      say "   پورت: $(env_get TIZROPANEL_TUIC_PORT "$TUIC_DIR/tizropanel-tuic.env")/udp ، uuid: $(env_get TIZROPANEL_TUIC_UUID "$TUIC_DIR/tizropanel-tuic.env")"
+      say "   Port: $(env_get TIZROPANEL_TUIC_PORT "$TUIC_DIR/tizropanel-tuic.env")/udp , uuid: $(env_get TIZROPANEL_TUIC_UUID "$TUIC_DIR/tizropanel-tuic.env")"
     fi
     svc_status tuic-server
   else
-    say "ℹ️ tuic-server نصب نیست (tizropanel sidecars tuic)."
+    say "ℹ️ tuic-server is not installed (tizropanel sidecars tuic)."
   fi
   if command -v awg >/dev/null 2>&1; then
     say "🧩 amneziawg-tools: $(command -v awg)"
   elif [ -x "$AWG_GO_BIN" ]; then
-    say "🧩 amneziawg-go: $AWG_GO_BIN (ابزار رسمی awg نصب نیست)"
+    say "🧩 amneziawg-go: $AWG_GO_BIN (official awg tool is not installed)"
   else
-    say "ℹ️ AmneziaWG نصب نیست (tizropanel sidecars amneziawg)."
+    say "ℹ️ AmneziaWG is not installed (tizropanel sidecars amneziawg)."
   fi
 }
 
@@ -3854,25 +3901,25 @@ do_sidecars() {
       ;;
     status) sidecars_status ;;
     "")
-      say " 1) نصب tuic-server"
-      say " 2) نصب AmneziaWG (ابزارها)"
-      say " 3) نصب هر دو"
-      say " 4) وضعیت"
-      say " 0) بازگشت"
+      say " 1) Install tuic-server"
+      say " 2) Install AmneziaWG (tools)"
+      say " 3) Install both"
+      say " 4) Status"
+      say " 0) Back"
       local choice=""
-      read_input choice "انتخاب کنید: " || return 0
+      read_input choice "Choose: " || return 0
       case "$choice" in
         1) install_tuic ;;
         2) install_amneziawg ;;
         3) do_sidecars all ;;
         4) sidecars_status ;;
         0) ;;
-        *) say "⚠️ انتخاب نامعتبر است." ;;
+        *) say "⚠️ Invalid choice." ;;
       esac
       ;;
     *)
-      err "حالت نامعتبر: $mode"
-      say "استفاده: tizropanel sidecars [tuic|amneziawg|all|status]" >&2
+      err "Invalid mode: $mode"
+      say "Usage: tizropanel sidecars [tuic|amneziawg|all|status]" >&2
       return 2
       ;;
   esac
@@ -3880,59 +3927,59 @@ do_sidecars() {
 
 usage() {
   cat <<'EOF'
-TizroPanel — پنل مدیریت Xray
+TizroPanel — Management panel for Xray
 
-استفاده:
-  tizropanel [دستور]        بدون دستور = منوی تعاملی 0 تا 28
-  sudo bash install.sh [دستور]
+Usage:
+  tizropanel [command]        no command = interactive menu 0 to 28
+  sudo bash install.sh [command]
 
-دستورها:
-  install          نصب / تعمیر نصب موجود (داده حفظ می‌شود)
-  update           به‌روزرسانی پایدار پنل و Xray (قبلش بکاپ)
-  update-dev [شاخه]
-                   به‌روزرسانی از کانال توسعه (پیش‌فرض: dev)
-  update-menu      تازه‌سازی خود منوی مدیریت و دستور tizropanel
-  legacy [برچسب]   نصب نسخه قدیمی‌تر پنل یا انتخاب نسخه Xray
-  uninstall        حذف پنل (درباره نگه‌داشتن داده سؤال می‌شود)
-  credentials-menu تغییر/بازنشانی/مشاهده اطلاعات ورود مدیر
+Commands:
+  install          Install / repair an existing install (data is preserved)
+  update           Stable update of panel and Xray (backup first)
+  update-dev [branch]
+                   Update from the development channel (default: dev)
+  update-menu      Refresh the management menu itself and the command tizropanel
+  legacy [tag]   Install an older panel version or choose the version of Xray
+  uninstall        Uninstall the panel (asks about keeping data)
+  credentials-menu Change/reset/view admin login details
   change-credentials
-                   تغییر دستی نام کاربری و رمز عبور مدیر
+                   Manually change the admin username and password
   reset-credentials
-                   ساخت نام کاربری/رمز تصادفی تازه
-  reset-base-path [random|-|مسیر]
-                   بازنشانی مسیر مخفی وب
+                   Create a fresh random username/password
+  reset-base-path [random|-|path]
+                   Reset the secret web path
   reset-settings [panel|full]
-                   بازنشانی تنظیمات پنل (داده و مدیر حفظ می‌شوند)
-  change-port [پورت]
-                   تغییر پورت پنل
-  current-settings مشاهده تنظیمات فعلی و میانبر بکاپ/جانبی/Xray
-  change           تغییر یکجای پورت/نام کاربری/رمز/مسیر پایه
-  start / stop     روشن / خاموش‌کردن پنل و Xray
-  restart          ری‌استارت پنل و Xray
-  restart-xray     ری‌استارت فقط هسته Xray
-  status           وضعیت و سلامت پنل، هسته، SSL و کانفیگ
+                   Reset panel settings (data and admin are preserved)
+  change-port [port]
+                   Change the panel port
+  current-settings View current settings and backup/sidecar shortcuts for/Xray
+  change           Change port/username/password/base path all at once
+  start / stop     Start / stop the panel and Xray
+  restart          Restart the panel and Xray
+  restart-xray     Restart only the core of Xray
+  status           Status and health of panel, core, SSL and config
   logs [all|follow|panel|xray|fail2ban]
-                   مدیریت و مشاهده لاگ‌ها
+                   Manage and view logs
   autostart [enable|disable|status]
-                   شروع خودکار پنل و Xray
-  ssl              گواهی SSL: ssl [certbot دامنه ایمیل|self-signed|set cert key|disable|status]
-  cloudflare-ssl   گواهی Cloudflare: [dns دامنه ایمیل|origin cert key دامنه|status]
-  ip-limit         محدودیت IP: [install|status|banned|unban IP|log|uninstall]
-  fail2ban         نام دیگر دستور ip-limit
-  firewall         فایروال: [status|allow پورت پروتکل|delete پورت پروتکل|install|enable|disable]
-  ssh-forwarding   فورواردینگ SSH: [status|enable|disable|gateway-on|gateway-off|reload]
-  postgres         PostgreSQL اختیاری: [status|install|start|stop|restart|create db user|backup db|list]
+                   Autostart for panel and Xray
+  ssl              SSL certificate: ssl [certbot domain email|self-signed|set cert key|disable|status]
+  cloudflare-ssl   Cloudflare certificate: [dns domain email|origin cert key domain|status]
+  ip-limit         Limit for IP: [install|status|banned|unban IP|log|uninstall]
+  fail2ban         Alias for the command ip-limit
+  firewall         Firewall: [status|allow port protocol|delete port protocol|install|enable|disable]
+  ssh-forwarding   Forwarding for SSH: [status|enable|disable|gateway-on|gateway-off|reload]
+  postgres         PostgreSQL optional: [status|install|start|stop|restart|create db user|backup db|list]
   bbr              BBR: [status|enable|disable]
-  geo              به‌روزرسانی geoip.dat و geosite.dat
-  speedtest        تست سرعت Ookla: [run|install]
-  backup           بکاپ داده و تنظیمات در /root/tizropanel-backups
-  credentials      مشاهده اطلاعات ورود
-  xray-version [نسخه]
-                   انتخاب نسخه Xray
-  sidecars         سرویس‌های جانبی: [tuic|amneziawg|all|status]
-  help             همین راهنما
+  geo              Update geoip.dat and geosite.dat
+  speedtest        Speedtest from Ookla: [run|install]
+  backup           Back up data and settings in /root/tizropanel-backups
+  credentials      View login details
+  xray-version [version]
+                   Choose the version of Xray
+  sidecars         Sidecar services: [tuic|amneziawg|all|status]
+  help             This help
 
-متغیرهای محیطی نصب غیرتعاملی:
+Non-interactive install environment variables:
   TIZROPANEL_PORT, TIZROPANEL_ADMIN_USER, TIZROPANEL_ADMIN_PASSWORD,
   TIZROPANEL_RANDOM_CREDENTIALS=1, TIZROPANEL_BASE_PATH=/secret|random,
   TIZROPANEL_RANDOM_BASE_PATH=1, TIZROPANEL_PUBLIC_HOST, TIZROPANEL_REPO,
@@ -3946,9 +3993,9 @@ EOF
 }
 
 run_menu_action() {
-  # اکشن منو در پروسه جدا اجرا می‌شود تا set -e داخل آن درست کار کند و
-  # خطایش منو را نبندد. وقتی اسکریپت از pipe اجرا شده فایلی در کار نیست
-  # و اکشن همان‌جا اجرا می‌شود.
+  # The menu action runs in a separate process so set -e inside it works correctly and
+  # its error does not close the menu. When the script was run from a pipe there is no file
+  # and the action runs right there.
   local action="$1" rc=0
   if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
     TIZROPANEL_FROM_MENU=1 bash "$SCRIPT_PATH" "$action" || rc=$?
@@ -4166,7 +4213,7 @@ main() {
     amneziawg) do_sidecars amneziawg ;;
     help|-h|--help) usage ;;
     *)
-      err "دستور نامعتبر: $cmd"
+      err "Invalid command: $cmd"
       usage >&2
       exit 2
       ;;
