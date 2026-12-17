@@ -1113,12 +1113,21 @@ download_xray() {
 
 # ---------- User and directories ----------
 create_user_and_dirs() {
+  # Group first: a leftover user without its group (or vice versa, from an
+  # old-name install) makes systemd fail with 217/USER.
+  if ! getent group "$SERVICE_USER" >/dev/null 2>&1; then
+    if command -v groupadd >/dev/null 2>&1; then
+      groupadd --system "$SERVICE_USER" 2>/dev/null || true
+    elif command -v addgroup >/dev/null 2>&1; then
+      addgroup -S "$SERVICE_USER" 2>/dev/null || true
+    fi
+  fi
   if ! id "$SERVICE_USER" >/dev/null 2>&1; then
     local shell="/usr/sbin/nologin"
     if [ ! -x "$shell" ]; then shell="/sbin/nologin"; fi
     if [ ! -x "$shell" ]; then shell="/bin/false"; fi
     if command -v useradd >/dev/null 2>&1; then
-      useradd --system --home-dir "$INSTALL_DIR" --shell "$shell" "$SERVICE_USER"
+      useradd --system --gid "$SERVICE_USER" --home-dir "$INSTALL_DIR" --shell "$shell" "$SERVICE_USER"
     elif command -v adduser >/dev/null 2>&1; then
       # Alpine/BusyBox: useradd there is no useradd.
       if ! grep -q "^$SERVICE_USER:" /etc/group 2>/dev/null; then
@@ -1130,6 +1139,17 @@ create_user_and_dirs() {
     fi
     say "👤 System user $SERVICE_USER created."
   fi
+  # Existing user from a previous install: make sure its primary group is
+  # the service group, otherwise Group= in the units fails (217/USER).
+  if [ "$(id -gn "$SERVICE_USER" 2>/dev/null)" != "$SERVICE_USER" ] \
+     && getent group "$SERVICE_USER" >/dev/null 2>&1 \
+     && command -v usermod >/dev/null 2>&1; then
+    usermod -g "$SERVICE_USER" "$SERVICE_USER" 2>/dev/null || true
+  fi
+  id "$SERVICE_USER" >/dev/null 2>&1 \
+    || die "Service user $SERVICE_USER does not exist and could not be created."
+  getent group "$SERVICE_USER" >/dev/null 2>&1 \
+    || die "Service group $SERVICE_USER does not exist and could not be created."
   mkdir -p "$INSTALL_DIR" "$DATA_DIR"
   chmod 755 "$INSTALL_DIR"
   chown "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR"
@@ -1212,8 +1232,141 @@ EOF
   chmod 755 "/etc/init.d/$name"
 }
 
+# Fresh unit contents are embedded here (not read from the cloned package):
+# a stale xray.service from an old-name install/repo copy pointed at a
+# deleted user and crash-looped with 217/USER. Always rewrite both units.
+write_xray_unit() {
+  cat > "$1" <<'UNIT_EOF'
+[Unit]
+Description=Xray-core (managed by TizroPanel)
+After=network.target nss-lookup.target
+Wants=network.target
+# Do not hammer journald/CPU in a crash loop on a small server.
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=tizropanel
+Group=tizropanel
+WorkingDirectory=/opt/tizropanel/data
+Environment=XRAY_LOCATION_ASSET=/usr/local/share/xray
+ExecStart=/usr/local/bin/xray run -config /opt/tizropanel/data/xray.json
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+UMask=0027
+LimitNOFILE=1048576
+# User traffic first: Xray gets scheduling priority over the panel.
+Nice=-5
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=500
+# Allow binding inbound ports below 1024 without running as root.
+# NoNewPrivileges is intentionally NOT set here: it clears ambient
+# capabilities, which would break CAP_NET_BIND_SERVICE.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+# Mount-namespace sandbox. install.sh probes the server first and strips
+# these lines on containerised hosts (LXC/OpenVZ) where they fail with
+# 226/NAMESPACE; the restricted user and capability limits always stay.
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/tizropanel/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectClock=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
+UNIT_EOF
+}
+
+write_panel_unit() {
+  cat > "$1" <<'UNIT_EOF'
+[Unit]
+Description=TizroPanel - Xray management panel
+After=network.target xray.service
+Wants=xray.service
+# Do not hammer journald/CPU in a crash loop on a small server.
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=tizropanel
+Group=tizropanel
+WorkingDirectory=/opt/tizropanel
+EnvironmentFile=/opt/tizropanel/.env
+Environment=PYTHONUNBUFFERED=1
+# install.sh pre-compiles panel.py + vendor/ to opt-1 bytecode, so the
+# panel does not recompile ~600 KB of Python on every restart. If the
+# cache is missing/stale Python simply runs uncompiled (read-only /opt).
+Environment=PYTHONOPTIMIZE=1
+ExecStart=/usr/bin/python3 /opt/tizropanel/panel.py serve
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+UMask=0027
+LimitNOFILE=65535
+TasksMax=512
+# Xray carries user traffic; the panel yields CPU to it under load.
+Nice=5
+# Keep a misbehaving panel from filling the journal.
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=200
+NoNewPrivileges=true
+# Mount-namespace sandbox. install.sh probes the server first and strips
+# these lines on containerised hosts (LXC/OpenVZ) where they fail with
+# 226/NAMESPACE; the restricted user and NoNewPrivileges always stay.
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/tizropanel/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectHostname=true
+ProtectClock=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
+UNIT_EOF
+}
+
+# Remove leftovers of old-name installs that can shadow the fresh units:
+# old panel units, and drop-in overrides for xray/tizropanel (a drop-in
+# with User=<old user> wins over the unit file itself).
+remove_legacy_units() {
+  local old
+  for old in nexuspanel madarpanel xpanel; do
+    systemctl stop "$old" >/dev/null 2>&1 || true
+    systemctl disable "$old" >/dev/null 2>&1 || true
+    rm -f "/etc/systemd/system/$old.service" \
+          "/etc/systemd/system/multi-user.target.wants/$old.service"
+    rm -rf "/etc/systemd/system/$old.service.d"
+  done
+  rm -rf /etc/systemd/system/xray.service.d \
+         /etc/systemd/system/tizropanel.service.d
+}
+
 install_units() {
   detect_platform
+  # Service user/group must exist before systemd loads units naming them.
+  create_user_and_dirs
   if [ "$SVC_MANAGER" = "openrc" ]; then
     # Note: on OpenRC there is no CAP_NET_BIND_SERVICE, so inbounds
     # below port 1024 do not come up with the restricted user.
@@ -1223,28 +1376,28 @@ install_units() {
       "/usr/bin/python3" "$INSTALL_DIR/panel.py serve" "$INSTALL_DIR" "$ENV_FILE"
     return 0
   fi
-  local unit src tmp
+  remove_legacy_units
+  local unit tmp
   for unit in xray tizropanel; do
-    src="$INSTALL_DIR/$unit.service"
-    if [ ! -f "$src" ]; then
-      die "File $unit.service is not in the install package."
-    fi
     tmp="$(mktemp)"
     TMP_DIRS+=("$tmp")
-    if sandbox_supported; then
-      cp "$src" "$tmp"
-    else
+    if [ "$unit" = "xray" ]; then write_xray_unit "$tmp"; else write_panel_unit "$tmp"; fi
+    if ! sandbox_supported; then
       if [ "$SANDBOX_WARNED" != "1" ]; then
         SANDBOX_WARNED=1
         say "⚠️ The systemd sandbox does not work on this server (container server?); services run without the mount sandbox so the panel comes up."
       fi
       grep -v -E '^(PrivateTmp|PrivateDevices|ProtectSystem|ProtectHome|ReadWritePaths|ProtectKernelTunables|ProtectKernelModules|ProtectControlGroups|ProtectHostname|ProtectClock|ProtectKernelLogs|RestrictRealtime)=' \
-        "$src" > "$tmp" || true
-      printf '# mount sandbox disabled: not supported on this server (226/NAMESPACE)\n' >> "$tmp"
+        "$tmp" > "$tmp.nosandbox" || true
+      printf '# mount sandbox disabled: not supported on this server (226/NAMESPACE)\n' >> "$tmp.nosandbox"
+      mv "$tmp.nosandbox" "$tmp"
     fi
     install -m 644 "$tmp" "/etc/systemd/system/$unit.service"
+    # Keep the package copy in sync too, replacing any stale old-name unit.
+    install -m 644 "$tmp" "$INSTALL_DIR/$unit.service" 2>/dev/null || true
   done
   svc_daemon_reload
+  systemctl reset-failed xray tizropanel >/dev/null 2>&1 || true
 }
 
 # The panel runs as the tizropanel user but must be able to restart the xray service after
