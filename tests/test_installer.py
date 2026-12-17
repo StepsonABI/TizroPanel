@@ -1,4 +1,4 @@
-"""Static checks for the NexusPanel installer, units and docs.
+"""Static checks for the TizroPanel installer, units and docs.
 
 These tests never execute the installer; they only read the package files
 (and run `bash -n` for a syntax check when bash is available).
@@ -13,18 +13,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 ENV_KEYS = [
-    "NEXUS_HOST",
-    "NEXUS_PORT",
-    "NEXUS_DATA_DIR",
-    "NEXUS_XRAY_BIN",
-    "NEXUS_XRAY_CONFIG",
-    "NEXUS_ADMIN_USER",
-    "NEXUS_ADMIN_PASSWORD",
-    "NEXUS_SECRET",
-    "NEXUS_PUBLIC_HOST",
-    "NEXUS_API_TOKEN",
-    "NEXUS_XRAY_SERVICE",
-    "NEXUS_STATS_INTERVAL",
+    "TIZROPANEL_HOST",
+    "TIZROPANEL_PORT",
+    "TIZROPANEL_DATA_DIR",
+    "TIZROPANEL_XRAY_BIN",
+    "TIZROPANEL_XRAY_CONFIG",
+    "TIZROPANEL_ADMIN_USER",
+    "TIZROPANEL_ADMIN_PASSWORD",
+    "TIZROPANEL_SECRET",
+    "TIZROPANEL_PUBLIC_HOST",
+    "TIZROPANEL_API_TOKEN",
+    "TIZROPANEL_XRAY_SERVICE",
+    "TIZROPANEL_STATS_INTERVAL",
 ]
 
 SUBCOMMANDS = [
@@ -70,7 +70,7 @@ class TestFilesExist(unittest.TestCase):
     def test_package_files_exist(self):
         for name in [
             "install.sh",
-            "nexus.service",
+            "tizropanel.service",
             "xray.service",
             "README.md",
             ".env.example",
@@ -83,13 +83,15 @@ class TestFilesExist(unittest.TestCase):
         self.assertTrue(os.access(ROOT / "install.sh", os.X_OK))
 
     def test_no_personal_data(self):
-        for name in ["install.sh", "nexus.service", "xray.service",
+        for name in ["install.sh", "tizropanel.service", "xray.service",
                      "README.md", ".env.example"]:
             text = read(name).lower()
             # The official public repo URL is not personal data; the
             # installer needs it for clone/update. Ban the username
             # everywhere else.
-            text = text.replace("github.com/stepsonabi/nexuspanel", "")
+            text = text.replace("github.com/stepsonabi/tizropanel", "")
+            text = text.replace(
+                "raw.githubusercontent.com/stepsonabi/tizropanel", "")
             with self.subTest(file=name):
                 self.assertNotIn("erfan", text)
                 self.assertNotIn("stepsonabi", text)
@@ -121,19 +123,19 @@ class TestInstallScript(unittest.TestCase):
         self.assertNotRegex(self.script, r"\[\s*29\s*\]")
 
     def test_menu_chart_shows_main_actions(self):
-        # Running the script with no argument (or typing `nexus`) must
+        # Running the script with no argument (or typing `tizropanel`) must
         # show the grouped 0-28 management chart first.
         self.assertIn("print_menu_chart", self.script)
         self.assertIn("Server Management Menu", self.script)
         self.assertIn("[0-28]", self.script)
         for label in [
             "Exit",
-            "Install / Repair NexusPanel",
+            "Install / Repair TizroPanel",
             "Update (Stable)",
             "Update to Dev Channel",
             "Update Management Menu",
             "Legacy Version (Panel / Xray)",
-            "Uninstall NexusPanel",
+            "Uninstall TizroPanel",
             "Reset Admin Username & Password",
             "Reset Web Base Path",
             "Reset Panel Settings",
@@ -250,16 +252,16 @@ class TestInstallScript(unittest.TestCase):
             with self.subTest(case=cmd):
                 self.assertRegex(self.script, rf"(?m)^\s*{cmd}[)|]")
 
-    def test_nexus_command_installed(self):
-        self.assertIn("/usr/local/bin/nexus", self.script)
-        self.assertIn("/opt/nexus/install.sh", self.script)
-        # Typing `nexus` as a normal user re-runs through sudo so the
+    def test_tizropanel_command_installed(self):
+        self.assertIn("/usr/local/bin/tizropanel", self.script)
+        self.assertIn("/opt/tizropanel/install.sh", self.script)
+        # Typing `tizropanel` as a normal user re-runs through sudo so the
         # management table opens instead of dying on the root check.
-        self.assertIn('exec sudo bash /opt/nexus/install.sh "$@"', self.script)
+        self.assertIn('exec sudo bash /opt/tizropanel/install.sh "$@"', self.script)
 
     def test_install_paths(self):
-        for path in ["/opt/nexus", "/usr/local/bin/xray",
-                     "/usr/local/share/xray", "/root/nexus-backups"]:
+        for path in ["/opt/tizropanel", "/usr/local/bin/xray",
+                     "/usr/local/share/xray", "/root/tizropanel-backups"]:
             with self.subTest(path=path):
                 self.assertIn(path, self.script)
         self.assertIn("xray.json", self.script)
@@ -281,13 +283,13 @@ class TestInstallScript(unittest.TestCase):
         self.assertIn("geosite.dat", self.script)
 
     def test_repo_clone_fallback(self):
-        self.assertIn("NEXUS_REPO", self.script)
-        self.assertIn("https://github.com/StepsonABI/NexusPanel.git", self.script)
+        self.assertIn("TIZROPANEL_REPO", self.script)
+        self.assertIn("https://github.com/StepsonABI/TizroPanel.git", self.script)
         self.assertIn("clone_args=(clone --depth 1)", self.script)
         self.assertIn('clone_args+=(--branch "$ref")', self.script)
 
     def test_systemd_units_handled(self):
-        self.assertIn("nexus.service", self.script)
+        self.assertIn("tizropanel.service", self.script)
         self.assertIn("xray.service", self.script)
         self.assertIn("/etc/systemd/system/", self.script)
         self.assertIn("systemctl enable", self.script)
@@ -311,26 +313,26 @@ class TestInstallScript(unittest.TestCase):
 
 
 class TestServiceUnits(unittest.TestCase):
-    def test_nexus_service(self):
-        unit = read("nexus.service")
-        self.assertIn("User=nexus", unit)
-        self.assertIn("WorkingDirectory=/opt/nexus", unit)
-        self.assertIn("EnvironmentFile=/opt/nexus/.env", unit)
+    def test_tizropanel_service(self):
+        unit = read("tizropanel.service")
+        self.assertIn("User=tizropanel", unit)
+        self.assertIn("WorkingDirectory=/opt/tizropanel", unit)
+        self.assertIn("EnvironmentFile=/opt/tizropanel/.env", unit)
         self.assertIn(
-            "ExecStart=/usr/bin/python3 /opt/nexus/panel.py serve", unit)
+            "ExecStart=/usr/bin/python3 /opt/tizropanel/panel.py serve", unit)
         self.assertIn("Restart=on-failure", unit)
 
     def test_xray_service(self):
         unit = read("xray.service")
-        self.assertIn("User=nexus", unit)
+        self.assertIn("User=tizropanel", unit)
         self.assertIn(
             "ExecStart=/usr/local/bin/xray run "
-            "-config /opt/nexus/data/xray.json", unit)
+            "-config /opt/tizropanel/data/xray.json", unit)
         self.assertIn("AmbientCapabilities=CAP_NET_BIND_SERVICE", unit)
         self.assertIn("Restart=on-failure", unit)
 
     def test_units_have_install_section(self):
-        for name in ["nexus.service", "xray.service"]:
+        for name in ["tizropanel.service", "xray.service"]:
             with self.subTest(unit=name):
                 self.assertIn("[Install]", read(name))
                 self.assertIn("WantedBy=multi-user.target", read(name))
@@ -342,22 +344,22 @@ class TestDocsAndExamples(unittest.TestCase):
         for key in ENV_KEYS:
             with self.subTest(key=key):
                 self.assertRegex(example, rf"(?m)^{key}=")
-        self.assertIn("NEXUS_PORT=2087", example)
+        self.assertIn("TIZROPANEL_PORT=2087", example)
 
     def test_readme_mentions_install(self):
         readme = read("README.md")
         self.assertIn("جدول منوی مدیریت سرور (Server Management Menu)", readme)
         self.assertIn("sudo bash install.sh\n", readme)
-        self.assertIn("nexus change-credentials", readme)
+        self.assertIn("tizropanel change-credentials", readme)
         self.assertIn("install.sh", readme)
         self.assertIn("git clone", readme)
-        self.assertIn("StepsonABI/NexusPanel", readme)
-        self.assertIn("nexus", readme)
+        self.assertIn("StepsonABI/TizroPanel", readme)
+        self.assertIn("tizropanel", readme)
         self.assertIn("2087", readme)
 
     def test_readme_covers_topics(self):
         readme = read("README.md")
-        for topic in ["Bearer", "NEXUS_API_TOKEN", "Reality",
+        for topic in ["Bearer", "TIZROPANEL_API_TOKEN", "Reality",
                       "Shadowsocks", "backup", "uninstall"]:
             with self.subTest(topic=topic):
                 self.assertIn(topic, readme)
@@ -372,7 +374,7 @@ class TestMenuRobustness(unittest.TestCase):
     def test_status_quiet_before_install_and_input_normalized(self):
         installer = read("install.sh")
         self.assertIn('systemctl is-active --quiet "$1" 2>/dev/null', installer)
-        self.assertIn('if is_installed; then svc_status nexus xray; fi',
+        self.assertIn('if is_installed; then svc_status tizropanel xray; fi',
                       installer)
         self.assertIn("tr -d '[:space:]'", installer)
 
@@ -396,14 +398,14 @@ class TestUbuntuOptimization(unittest.TestCase):
                 self.assertIn(token, script)
 
     def test_units_tuned_for_small_ubuntu_servers(self):
-        nexus = read("nexus.service")
+        tizropanel = read("tizropanel.service")
         xray = read("xray.service")
-        self.assertIn("PYTHONOPTIMIZE=1", nexus)
-        self.assertNotIn("PYTHONDONTWRITEBYTECODE", nexus)
-        self.assertIn("LimitNOFILE=65535", nexus)
-        self.assertIn("Nice=5", nexus)
+        self.assertIn("PYTHONOPTIMIZE=1", tizropanel)
+        self.assertNotIn("PYTHONDONTWRITEBYTECODE", tizropanel)
+        self.assertIn("LimitNOFILE=65535", tizropanel)
+        self.assertIn("Nice=5", tizropanel)
         self.assertIn("Nice=-5", xray)
-        for unit in (nexus, xray):
+        for unit in (tizropanel, xray):
             self.assertIn("StartLimitBurst=10", unit)
             self.assertIn("LogRateLimitBurst=", unit)
             self.assertIn("TimeoutStopSec=15", unit)
