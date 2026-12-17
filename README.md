@@ -501,3 +501,17 @@ sudo NEXUS_PORT=2087 NEXUS_ADMIN_USER=admin \
 `NEXUS_REPO` آدرس مخزنی است که وقتی اسکریپت بدون فایل‌های محلی اجرا شود
 (مثلاً از pipe) از آن clone می‌شود و `NEXUS_ASSUME_YES=1` تأییدهای معمول
 را خودکار می‌کند (حذف داده همیشه تأیید دستی می‌خواهد).
+
+
+---
+
+## English summary
+
+NexusPanel is a self-hosted web panel for managing Xray-core servers: create inbounds and clients, issue subscription links, and control traffic quotas and expiry dates. It supports VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC and WireGuard, multi-node sync, and a Telegram bot.
+
+## Demo & screenshots
+
+- **Try the UI without a server:** open [`demo.html`](demo.html) in a browser — it renders the panel interface with fake data only, so it is safe for screenshots and walkthroughs.
+- **Screenshots:** no screenshot images are committed yet. To add them, capture the dashboard, inbounds and clients pages from `demo.html` (fake data, no real server details), save them under `docs/screenshots/` (for example `docs/screenshots/dashboard.png`), and uncomment the line below.
+
+<!-- ![NexusPanel dashboard](docs/screenshots/dashboard.png) -->
