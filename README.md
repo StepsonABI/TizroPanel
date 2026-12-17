@@ -134,6 +134,14 @@ TizroPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** 
 
 ## نصب
 
+روی سرور با دسترسی root این یک خط را بزنید:
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/StepsonABI/TizroPanel/main/install.sh)
+```
+
+یا دستی با git:
+
 ```bash
 git clone https://github.com/StepsonABI/TizroPanel.git
 cd TizroPanel
