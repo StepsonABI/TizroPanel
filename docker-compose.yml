@@ -1,0 +1,42 @@
+# MadarPanel — docker compose
+#
+#   docker compose up -d --build
+#   docker compose logs -f        (first run prints the generated admin
+#                                  credentials if you did not set them)
+#
+# Panel: http://<server-ip>:2087  (+ MADAR_BASE_PATH if you set one)
+services:
+  madar:
+    build: .
+    image: madar:latest
+    container_name: madar
+    restart: unless-stopped
+    environment:
+      # Set these before the first start. If left empty, the panel
+      # generates an admin account and prints it once in the logs.
+      MADAR_ADMIN_USER: "${MADAR_ADMIN_USER:-}"
+      MADAR_ADMIN_PASSWORD: "${MADAR_ADMIN_PASSWORD:-}"
+      # Random-looking hidden panel path (e.g. /a1b2c3d4e5f6):
+      MADAR_BASE_PATH: "${MADAR_BASE_PATH:-}"
+      # Public domain/IP used in subscription links:
+      MADAR_PUBLIC_HOST: "${MADAR_PUBLIC_HOST:-}"
+      MADAR_API_TOKEN: "${MADAR_API_TOKEN:-}"
+      MADAR_SECRET: "${MADAR_SECRET:-}"
+      # SSL: mount cert/key below and point these at the mounted paths,
+      # e.g. MADAR_SSL_CERT=/ssl/fullchain.pem MADAR_SSL_KEY=/ssl/privkey.pem
+      MADAR_SSL_CERT: "${MADAR_SSL_CERT:-}"
+      MADAR_SSL_KEY: "${MADAR_SSL_KEY:-}"
+    ports:
+      - "2087:2087"
+      # Add every inbound port you create in the panel, e.g.:
+      # - "443:443"
+      # - "8443:8443/udp"
+    volumes:
+      - madar-data:/data
+      # - ./ssl:/ssl:ro
+    # Inbounds on many/random ports are easier with host networking
+    # (Linux only; then the ports: section above is ignored):
+    # network_mode: host
+
+volumes:
+  madar-data:
