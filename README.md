@@ -135,7 +135,7 @@ MadarPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** 
 ## نصب
 
 ```bash
-git clone https://github.com/USERNAME/MadarPanel.git
+git clone https://github.com/StepsonABI/MadarPanel.git
 cd MadarPanel
 sudo bash install.sh
 ```

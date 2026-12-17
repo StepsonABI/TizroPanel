@@ -1,0 +1,20 @@
+# Keep secrets and runtime data out of the Docker build context/image.
+.git
+.env
+.env.*
+!.env.example
+install-result.env
+data/
+backups/
+*.db
+*.sqlite
+*.sqlite3
+xray.json
+*.tar.gz
+ssl/
+tests/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
