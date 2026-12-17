@@ -1,11 +1,11 @@
-# MadarPanel — Docker image (panel + Xray-core in one container)
+# NexusPanel — Docker image (panel + Xray-core in one container)
 #
-#   docker build -t madar .
+#   docker build -t nexus .
 #   docker compose up -d        (see docker-compose.yml)
 #
 # The panel and Xray run side by side; a small shell loop restarts Xray
 # whenever the panel rewrites data/xray.json, because there is no systemd
-# in the container (MADAR_XRAY_SERVICE=none).
+# in the container (NEXUS_XRAY_SERVICE=none).
 FROM alpine:3.21
 
 ARG TARGETARCH
@@ -13,8 +13,8 @@ ARG TARGETARCH
 ARG XRAY_VERSION=latest
 
 RUN apk add --no-cache python3 ca-certificates curl unzip openssl tzdata \
-    && addgroup -S madar \
-    && adduser -S -D -H -h /opt/madar -s /sbin/nologin -G madar madar
+    && addgroup -S nexus \
+    && adduser -S -D -H -h /opt/nexus -s /sbin/nologin -G nexus nexus
 
 # Xray-core (sha256 verified against the release .dgst when available)
 RUN set -eu; \
@@ -49,46 +49,46 @@ RUN set -eu; \
     rm -rf /tmp/xray /tmp/xray.zip /tmp/xray.zip.dgst; \
     /usr/local/bin/xray version
 
-WORKDIR /opt/madar
+WORKDIR /opt/nexus
 COPY panel.py demo.html ./
 COPY vendor/ ./vendor/
-RUN mkdir -p /data && chown -R madar:madar /opt/madar /data
+RUN mkdir -p /data && chown -R nexus:nexus /opt/nexus /data
 
-ENV MADAR_HOST=0.0.0.0 \
-    MADAR_PORT=2087 \
-    MADAR_DATA_DIR=/data \
-    MADAR_XRAY_BIN=/usr/local/bin/xray \
-    MADAR_XRAY_CONFIG=/data/xray.json \
-    MADAR_XRAY_SERVICE=none \
-    MADAR_FAIL2BAN_LOG=/data/fail2ban.log \
+ENV NEXUS_HOST=0.0.0.0 \
+    NEXUS_PORT=2087 \
+    NEXUS_DATA_DIR=/data \
+    NEXUS_XRAY_BIN=/usr/local/bin/xray \
+    NEXUS_XRAY_CONFIG=/data/xray.json \
+    NEXUS_XRAY_SERVICE=none \
+    NEXUS_FAIL2BAN_LOG=/data/fail2ban.log \
     XRAY_LOCATION_ASSET=/usr/local/share/xray \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
-# Optional, set in compose: MADAR_ADMIN_USER, MADAR_ADMIN_PASSWORD,
-# MADAR_BASE_PATH=/secret, MADAR_PUBLIC_HOST, MADAR_API_TOKEN,
-# MADAR_SSL_CERT / MADAR_SSL_KEY (mount the files read-only).
+# Optional, set in compose: NEXUS_ADMIN_USER, NEXUS_ADMIN_PASSWORD,
+# NEXUS_BASE_PATH=/secret, NEXUS_PUBLIC_HOST, NEXUS_API_TOKEN,
+# NEXUS_SSL_CERT / NEXUS_SSL_KEY (mount the files read-only).
 
-USER madar
+USER nexus
 VOLUME ["/data"]
 EXPOSE 2087
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python3 -c "import os,urllib.request; \
-url='http://127.0.0.1:%s%s/' % (os.environ.get('MADAR_PORT','2087'), os.environ.get('MADAR_BASE_PATH','')); \
+url='http://127.0.0.1:%s%s/' % (os.environ.get('NEXUS_PORT','2087'), os.environ.get('NEXUS_BASE_PATH','')); \
 urllib.request.urlopen(url, timeout=3)" || exit 1
 
 # Generate the Xray config, run Xray (restarting it when the config file
 # changes), and serve the panel in the foreground.
 CMD ["sh", "-c", "\
-mkdir -p \"$MADAR_DATA_DIR\"; \
-touch \"$MADAR_FAIL2BAN_LOG\" 2>/dev/null || true; \
+mkdir -p \"$NEXUS_DATA_DIR\"; \
+touch \"$NEXUS_FAIL2BAN_LOG\" 2>/dev/null || true; \
 python3 panel.py gen-config || true; \
 ( last=''; \
   while true; do \
-    xray run -config \"$MADAR_XRAY_CONFIG\" & pid=$!; \
-    last=\"$(md5sum \"$MADAR_XRAY_CONFIG\" 2>/dev/null)\"; \
+    xray run -config \"$NEXUS_XRAY_CONFIG\" & pid=$!; \
+    last=\"$(md5sum \"$NEXUS_XRAY_CONFIG\" 2>/dev/null)\"; \
     while kill -0 \"$pid\" 2>/dev/null; do \
-      now=\"$(md5sum \"$MADAR_XRAY_CONFIG\" 2>/dev/null)\"; \
+      now=\"$(md5sum \"$NEXUS_XRAY_CONFIG\" 2>/dev/null)\"; \
       if [ \"$now\" != \"$last\" ]; then break; fi; \
       sleep 2; \
     done; \
