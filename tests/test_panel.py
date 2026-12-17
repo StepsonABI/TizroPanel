@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""MadarPanel tests: unittest, temp dirs, ephemeral HTTP server.
+"""NexusPanel tests: unittest, temp dirs, ephemeral HTTP server.
 No real xray binary and no external network are used."""
 import base64
 import http.client
@@ -22,17 +22,17 @@ import panel as panel_mod  # noqa: E402
 
 def make_panel(tmp, extra_env=None):
     env = {
-        "MADAR_HOST": "127.0.0.1",
-        "MADAR_PORT": "0",
-        "MADAR_DATA_DIR": os.path.join(tmp, "data"),
-        "MADAR_XRAY_BIN": "xray-definitely-not-installed-xyz",
-        "MADAR_ADMIN_USER": "admin",
-        "MADAR_ADMIN_PASSWORD": "secret-pass",
-        "MADAR_SECRET": "test-secret",
-        "MADAR_PUBLIC_HOST": "vpn.example.com",
-        "MADAR_API_TOKEN": "test-api-token",
-        "MADAR_XRAY_SERVICE": "none",
-        "MADAR_STATS_INTERVAL": "0",
+        "NEXUS_HOST": "127.0.0.1",
+        "NEXUS_PORT": "0",
+        "NEXUS_DATA_DIR": os.path.join(tmp, "data"),
+        "NEXUS_XRAY_BIN": "xray-definitely-not-installed-xyz",
+        "NEXUS_ADMIN_USER": "admin",
+        "NEXUS_ADMIN_PASSWORD": "secret-pass",
+        "NEXUS_SECRET": "test-secret",
+        "NEXUS_PUBLIC_HOST": "vpn.example.com",
+        "NEXUS_API_TOKEN": "test-api-token",
+        "NEXUS_XRAY_SERVICE": "none",
+        "NEXUS_STATS_INTERVAL": "0",
     }
     if extra_env:
         env.update(extra_env)
@@ -42,7 +42,7 @@ def make_panel(tmp, extra_env=None):
 
 class PanelTestCase(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix="madar-test-")
+        self.tmp = tempfile.mkdtemp(prefix="nexus-test-")
         self.panel, self.config = make_panel(self.tmp)
         self.server = ThreadingHTTPServer(
             ("127.0.0.1", 0), panel_mod.make_handler(self.panel))
@@ -485,7 +485,7 @@ class TestSubscription(PanelTestCase):
         self.assertIn("download=222", info)
         self.assertIn("total=%d" % (10 * 1024 ** 3), info)
         self.assertIn("expire=%d" % client["expiry_ts"], info)
-        self.assertEqual(headers["profile-title"], "MadarPanel")
+        self.assertEqual(headers["profile-title"], "NexusPanel")
         # plain format
         status, _, data = self.request(
             "GET", "/sub/%s?format=plain" % client["sub_id"], raw=True)
@@ -571,9 +571,9 @@ class TestStatsParsing(unittest.TestCase):
 
 class TestCliHelpers(unittest.TestCase):
     def test_init_admin_and_gen_config_paths(self):
-        tmp = tempfile.mkdtemp(prefix="madar-cli-")
-        panel, config = make_panel(tmp, {"MADAR_ADMIN_USER": "",
-                                         "MADAR_ADMIN_PASSWORD": ""})
+        tmp = tempfile.mkdtemp(prefix="nexus-cli-")
+        panel, config = make_panel(tmp, {"NEXUS_ADMIN_USER": "",
+                                         "NEXUS_ADMIN_PASSWORD": ""})
         panel.set_admin("root", "pw123456")
         self.assertEqual(panel.get_setting("admin_user"), "root")
         self.assertTrue(panel_mod.verify_password(
@@ -737,16 +737,16 @@ class TestParityFeatures(PanelTestCase):
         rules = cfg["routing"]["rules"]
         tags = [r.get("ruleTag") for r in rules]
         self.assertEqual(tags[0], None)  # api rule stays first
-        self.assertEqual(tags[1:4], ["madar-block-bittorrent",
-                                     "madar-block-ips",
-                                     "madar-block-domains"])
+        self.assertEqual(tags[1:4], ["nexus-block-bittorrent",
+                                     "nexus-block-ips",
+                                     "nexus-block-domains"])
         self.assertLess(tags.index("yt-direct"),
-                        tags.index("madar-direct-ips"))
-        self.assertEqual(tags[-1], "madar-default")
-        self.assertIn("madar-ipv4", tags)
+                        tags.index("nexus-direct-ips"))
+        self.assertEqual(tags[-1], "nexus-default")
+        self.assertIn("nexus-ipv4", tags)
         self.assertEqual(cfg["routing"]["domainStrategy"],
                          "IPIfNonMatch")
-        block_ips = rules[tags.index("madar-block-ips")]
+        block_ips = rules[tags.index("nexus-block-ips")]
         self.assertEqual(block_ips["ip"], ["geoip:private", "geoip:cn"])
         self.assertEqual(block_ips["outboundTag"], "block")
         # State round-trip for the three tabs.
@@ -762,13 +762,13 @@ class TestParityFeatures(PanelTestCase):
         # that cannot be checked offline are reported as possible.
         for payload, target, tag in (
                 ({"domain": "x.example", "protocol": "bittorrent"},
-                 "block", "madar-block-bittorrent"),
-                ({"ip": "192.168.1.5"}, "block", "madar-block-ips"),
+                 "block", "nexus-block-bittorrent"),
+                ({"ip": "192.168.1.5"}, "block", "nexus-block-ips"),
                 ({"domain": "www.youtube.com", "port": 443},
                  "direct", "yt-direct"),
                 ({"domain": "www.example.ir"}, "direct",
-                 "madar-direct-domains"),
-                ({"ip": "8.8.8.8"}, "direct", "madar-ipv4")):
+                 "nexus-direct-domains"),
+                ({"ip": "8.8.8.8"}, "direct", "nexus-ipv4")):
             status, _, body = self.request(
                 "POST", "/api/server/routing/test", payload)
             self.assertEqual(status, 200, body)
@@ -796,7 +796,7 @@ class TestParityFeatures(PanelTestCase):
                        open(os.path.join(os.path.dirname(__file__), "..",
                                          "demo.html"),
                             encoding="utf-8").read()):
-            for marker in ("قطب‌نمای مدار", "مسیریابی پایه",
+            for marker in ("قطب‌نمای نکسوس", "مسیریابی پایه",
                            "قوانین مسیریابی", "آزمایش مسیر",
                            "routeDefault", "routeBlockTorrent",
                            "routeBlockIps", "routeBlockDomains",
@@ -893,7 +893,7 @@ class TestParityFeatures(PanelTestCase):
                        open(os.path.join(os.path.dirname(__file__), "..",
                                          "demo.html"),
                             encoding="utf-8").read()):
-            for marker in ("⚖️ بالانسرها", "مدار توزیع بار",
+            for marker in ("⚖️ بالانسرها", "توزیع بار",
                            "balancerTag", "balancerStrategy",
                            "balancerSelector", "balancerFallback",
                            "saveBalancer", "editBalancer",
@@ -1094,13 +1094,13 @@ class TestParityFeatures(PanelTestCase):
         self.assertEqual(body["data"]["base_path"], "/panel")
         status, _, body = self.request("GET", "/api/nodes")
         self.assertEqual(len(body["data"]), 2)
-        # Original MadarPanel node form: all fields, own wording/design.
+        # Original NexusPanel node form: all fields, own wording/design.
         html = panel_mod.INDEX_HTML
         for marker in ("nodeName", "nodeRemark", "nodeScheme",
                        "nodeAddress", "nodePort", "nodeBasePath",
                        "nodeEnable", "nodeAllowPrivate", "nodeTlsVerify",
                        "nodeToken", "nodeOutbound", "nodeInboundImport",
-                       "testNodeForm", "گره‌های مدار", "مسیر دسترسی",
+                       "testNodeForm", "گره‌های نکسوس", "مسیر دسترسی",
                        "اعتماد و همگام‌سازی"):
             self.assertIn(marker, html)
         demo = (pathlib.Path(__file__).resolve().parent.parent
@@ -1467,7 +1467,7 @@ class TestExtendedParity2(PanelTestCase):
         cats = self.panel.geo_categories()
         self.assertIn("category-ads-all", cats["geosite"])
         files = self.panel.fail2ban_files()
-        self.assertIn("[madar]", files["jail"])
+        self.assertIn("[nexus]", files["jail"])
         result = self.panel.fail2ban_ban("203.0.113.9", "alice")
         self.assertTrue(result["logged"])
         with open(result["log"]) as fh:
@@ -1491,7 +1491,7 @@ class TestExtendedParity2(PanelTestCase):
         reply = self.panel.handle_tg_update(
             {"message": {"text": "/backup", "chat": {"id": 111},
                          "from": {"id": 111}}})
-        self.assertEqual(reply, "__MADAR_BACKUP__")
+        self.assertEqual(reply, "__NEXUS_BACKUP__")
         docs = self.panel.api_reference()
         self.assertTrue(any(d["path"] == "/api/hosts" for d in docs))
 
@@ -1499,7 +1499,7 @@ class TestExtendedParity2(PanelTestCase):
         status, _, data = self.request("GET", "/manifest.webmanifest",
                                        raw=True)
         self.assertEqual(status, 200)
-        self.assertIn(b'"MadarPanel"', data)
+        self.assertIn(b'"NexusPanel"', data)
         status, _, data = self.request("GET", "/sw.js", raw=True)
         self.assertEqual(status, 200)
         self.assertIn(b"serviceWorker", b"serviceWorker")
@@ -1512,7 +1512,7 @@ class TestExtendedParity2(PanelTestCase):
 
     def test_base_path_config(self):
         panel, config = make_panel(
-            self.tmp + "-base", {"MADAR_BASE_PATH": "/secret-panel"})
+            self.tmp + "-base", {"NEXUS_BASE_PATH": "/secret-panel"})
         self.assertEqual(config.base_path, "/secret-panel")
         server = ThreadingHTTPServer(
             ("127.0.0.1", 0), panel_mod.make_handler(panel))
@@ -1595,7 +1595,7 @@ class TestInboundWizardTabs(PanelTestCase):
                        'id="ibKcpMtu"', 'ibDestOverride',
                        'مرحله بعد', 'مرحله قبل'):
             self.assertIn(marker, html)
-        # original Madar identity kept (amber orbital, bottom dock)
+        # original Nexus identity kept (amber orbital, bottom dock)
         self.assertIn("#ffb02e", html)
         self.assertIn("nav#mainNav{display:none;position:absolute", html)
         demo = (pathlib.Path(__file__).resolve().parent.parent
@@ -1643,10 +1643,10 @@ if __name__ == "__main__":
 
 
 class TestOriginalIdentity(unittest.TestCase):
-    def test_madar_branding_and_original_ui(self):
+    def test_nexus_branding_and_original_ui(self):
         import panel as _p
         html = _p.INDEX_HTML
-        for marker in ("مدارپنل", "رصدخانه", "گذرگاه‌ها", "هم‌مدارها",
+        for marker in ("نکسوس‌پنل", "رصدخانه", "گذرگاه‌ها", "کاربران",
                        "nav#mainNav{display:none;position:absolute", "#ffb02e"):
             self.assertIn(marker, html)
         self.assertEqual(_p.Config({}).port, 2087)
@@ -2091,10 +2091,10 @@ class TestPanelSettingsDeck(PanelTestCase):
             "panel_listen_domain": "panel.example.com",
             "panel_listen_port": "2099", "panel_uri_path": "/orbit/"})
         env = {
-            "MADAR_HOST": "0.0.0.0", "MADAR_PORT": "2087",
-            "MADAR_DATA_DIR": self.config.data_dir,
-            "MADAR_XRAY_SERVICE": "none",
-            "MADAR_STATS_INTERVAL": "0",
+            "NEXUS_HOST": "0.0.0.0", "NEXUS_PORT": "2087",
+            "NEXUS_DATA_DIR": self.config.data_dir,
+            "NEXUS_XRAY_SERVICE": "none",
+            "NEXUS_STATS_INTERVAL": "0",
         }
         config = panel_mod.Config(env)
         panel = panel_mod.Panel(config)
@@ -2301,7 +2301,7 @@ class TestUbuntuOptimization(PanelTestCase):
         self.assertEqual(headers.get("content-encoding"), "gzip")
         self.assertLess(len(data), 60000)  # ~205 KB UI, compressed
         html = gzip_mod.decompress(data).decode("utf-8")
-        self.assertIn("MadarPanel", html)
+        self.assertIn("NexusPanel", html)
         etag = headers.get("etag")
         self.assertTrue(etag)
         status, headers, data = self.request(
