@@ -1,24 +1,24 @@
-# نکسوس‌پنل (NexusPanel) — مرکز فرمان Xray
+# تیزرو‌پنل (TizroPanel) — مرکز فرمان Xray
 
-NexusPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** است: اینباند می‌سازید،
+TizroPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** است: اینباند می‌سازید،
 کلاینت اضافه می‌کنید، برای هر کلاینت لینک اشتراک (Subscription) می‌گیرید و
 مصرف ترافیک و تاریخ انقضا را کنترل می‌کنید. همه‌چیز با یک دستور روی سرور
-نصب می‌شود و با دستور `nexus` مدیریت می‌شود.
+نصب می‌شود و با دستور `tizropanel` مدیریت می‌شود.
 
-> نکسوس‌پنل یک پروژه مستقل با طراحی و تجربه کاربری اورجینال است:
+> تیزرو‌پنل یک پروژه مستقل با طراحی و تجربه کاربری اورجینال است:
 > «رصدخانه» برای داشبورد، «گذرگاه» برای اینباند، «کاربران» برای کلاینت‌ها،
 > «گره» برای سرورهای دیگر و «آزمایشگاه» برای ابزارهای پیشرفته؛
 > بخش‌ها پشت دکمه «☰ منو» بالای صفحه باز می‌شوند و هویت بصری کهربایی/آلویی روی پس‌زمینه آلویی تیره دارد.
 
 ## امکانات
 
-نکسوس‌پنل همه ابزارهای مدیریت یک سرور Xray را در یک مرکز فرمان جمع می‌کند:
+تیزرو‌پنل همه ابزارهای مدیریت یک سرور Xray را در یک مرکز فرمان جمع می‌کند:
 
 - **ساخت اینباند قدم‌به‌قدم (تب‌بندی):** پایه (Basics) ← پروتکل
   (Protocol) ← انتقال (Stream) ← امنیت (Security) ← اسنیفینگ
   (Sniffing) ← پیشرفته (Advanced)، با فیلدهای اختصاصی هر
   پروتکل/ترنسپورت/امنیت و دکمه مرحله قبل/بعد — با ظاهر و هویت
-  خود نکسوس‌پنل.
+  خود تیزرو‌پنل.
 - **اینباندها:** VLESS، VMess، Trojan، Shadowsocks (قدیمی و 2022
   چندکاربره)، WireGuard، Hysteria2، SOCKS/Mixed، HTTP،
   Dokodemo-door/Tunnel، TUN و MTProto؛ ترنسپورت‌های TCP، WebSocket،
@@ -43,8 +43,8 @@ NexusPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** 
   ID/Encryption/Reverse Tag/Transmission/HTTP Obfuscation/Security
   None-TLS-Reality/Sockopts/TCP Masks/Mux و اعتبار هر پروتکل)،
   مسیریابی و Balancer، افزودن خروجی از لینک اشتراک، نمایش کانفیگ تولیدشده.
-- **قطب‌نمای نکسوس (مسیریابی):** چهار تب مستقل **مسیریابی پایه / قوانین
-  مسیریابی / آزمایش مسیر / بالانسرها** با طراحی اختصاصی خود نکسوس‌پنل. در پایه، خروجی
+- **قطب‌نمای تیزرو (مسیریابی):** چهار تب مستقل **مسیریابی پایه / قوانین
+  مسیریابی / آزمایش مسیر / بالانسرها** با طراحی اختصاصی خود تیزرو‌پنل. در پایه، خروجی
   پیش‌فرض (Default Outbound)، مسدودسازی BitTorrent، مسدود کردن IPها و
   دامنه‌ها (از جمله دسته‌های کشوری مثل `geoip:ir` و IPهای خصوصی)،
   IPها و دامنه‌های مستقیم، مسیریابی IPv4 و Domain Strategy تنظیم
@@ -64,7 +64,7 @@ NexusPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** 
   Observatory/Burst Observatory خودکار تنظیم می‌شود.
 - **مرکز فرمان تنظیمات:** شش تب مستقل **General / Notifications /
   Certificates / External Traffic / Date and Time / LDAP** با طراحی
-  اختصاصی خود نکسوس‌پنل. در General نشانی Listen IP/Domain/Port، URI Path،
+  اختصاصی خود تیزرو‌پنل. در General نشانی Listen IP/Domain/Port، URI Path،
   مدت نشست، شناسایی و Override آی‌پی عمومی IPv4/IPv6، Trusted Proxy
   CIDRs، Reality Scan Candidates و IP Limit Allowlist؛ در Notifications
   رویدادها و آستانه هشدار انقضا/حجم، تلگرام/دیسکورد/Webhook امضاشده و ایمیل SMTP (گزارش روزانه ندارد)؛
@@ -77,7 +77,7 @@ NexusPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** 
   ترافیک خارجی در API ماسک می‌شوند.
 - **عملیات:** داشبورد وضعیت سیستم (CPU/RAM/دیسک/آپتایم/نسخه Xray)،
   لاگ پنل و Access/Error لاگ Xray، بکاپ و بازیابی دیتابیس از داخل
-  پنل، خروجی/ورودی JSON، اعلان تلگرام و دیسکورد، ثبت چند گره (سرور دیگر NexusPanel) با نام/برچسب، پروتکل و نشانی و
+  پنل، خروجی/ورودی JSON، اعلان تلگرام و دیسکورد، ثبت چند گره (سرور دیگر TizroPanel) با نام/برچسب، پروتکل و نشانی و
   درگاه و مسیر پایه، فعال/غیرفعال، اجازه نشانی خصوصی، بررسی گواهی TLS،
   کلید API، مسیر خروجی اتصال، دریافت همه/هیچ اینباند، آزمون اتصال پیش از
   ذخیره، ویرایش گره و کپی اینباند روی گره، تم روشن/تیره.
@@ -117,10 +117,10 @@ NexusPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** 
   اسکن مقصد Reality و بررسی پورت، قالب سفارشی صفحه اشتراک، نود اطلاعاتی
   ساختگی (Dummy Info)، انقضای پایان ماه در هدر اشتراک، DNS و پریست
   مسیریابی در اشتراک JSON، مسیر قدیمی `/clash/<id>`، **PWA** قابل نصب،
-  **مسیر مخفی پنل** (`NEXUS_BASE_PATH`)، **HTTPS مستقیم پنل**
-  (`NEXUS_SSL_CERT/KEY`)، مرجع API داخل پنل، جستجوی سریع **Ctrl+K**،
+  **مسیر مخفی پنل** (`TIZROPANEL_BASE_PATH`)، **HTTPS مستقیم پنل**
+  (`TIZROPANEL_SSL_CERT/KEY`)، مرجع API داخل پنل، جستجوی سریع **Ctrl+K**،
   زبان فارسی/English، مانیتور سلامت تونل و تمدید کاربر با یک درخواست.
-- نصب و مدیریت با یک اسکریپت و دستور `nexus`: نصب، آپدیت، بکاپ،
+- نصب و مدیریت با یک اسکریپت و دستور `tizropanel`: نصب، آپدیت، بکاپ،
   تغییر پورت/رمز، لاگ، حذف. اجرا با کاربر محدود و سندباکس systemd.
 - فایل `demo.html` نمونه تستی رابط پنل با داده ساختگی است.
 
@@ -135,30 +135,30 @@ NexusPanel یک پنل وب سبک برای مدیریت سرور **Xray-core** 
 ## نصب
 
 ```bash
-git clone https://github.com/StepsonABI/NexusPanel.git
-cd NexusPanel
+git clone https://github.com/StepsonABI/TizroPanel.git
+cd TizroPanel
 sudo bash install.sh
 ```
 
 با اجرای اسکریپت، اول **جدول منوی مدیریت سرور (Server Management Menu)** با گزینه‌های گروه‌بندی‌شده
-۰ تا ۲۸ نمایش داده می‌شود. بعد از نصب هم با زدن دستور `nexus` همین جدول
+۰ تا ۲۸ نمایش داده می‌شود. بعد از نصب هم با زدن دستور `tizropanel` همین جدول
 دوباره باز می‌شود و پایین آن وضعیت پنل، شروع خودکار و Xray دیده می‌شود.
 
 ```text
   ╭──────────────────────────────────────────────────────────────╮
-  │                   ✦  N E X U S P A N E L  ✦                   │
+  │                   ✦  T I Z R O P A N E L  ✦                   │
   │                     Xray Panel Manager                     │
   │                    Server Management Menu                    │
   ╰──────────────────────────────────────────────────────────────╯
       [ 0 ]  🚪  Exit
 
     ◆ Panel Lifecycle ──────────────────────────────────────────
-      [ 1 ]  📥  Install / Repair NexusPanel
+      [ 1 ]  📥  Install / Repair TizroPanel
       [ 2 ]  🔄  Update (Stable)
       [ 3 ]  🧪  Update to Dev Channel
       [ 4 ]  🧭  Update Management Menu
       [ 5 ]  🕰  Legacy Version (Panel / Xray)
-      [ 6 ]  🗑   Uninstall NexusPanel
+      [ 6 ]  🗑   Uninstall TizroPanel
 
     ◆ Identity & Panel Address ────────────────────────────────────────
       [ 7 ]  👤  Reset Admin Username & Password
@@ -204,9 +204,9 @@ sudo bash install.sh
 
 نکته‌های مهم منو:
 
-- به‌روزرسانی پایدار، کانال توسعه (`dev` یا `NEXUS_DEV_BRANCH`) و نسخه
+- به‌روزرسانی پایدار، کانال توسعه (`dev` یا `TIZROPANEL_DEV_BRANCH`) و نسخه
   قدیمی‌تر، قبل از نصب بکاپ می‌گیرند. تازه‌سازی منو فقط `install.sh` و
-  دستور `nexus` را به‌روز می‌کند.
+  دستور `tizropanel` را به‌روز می‌کند.
 - بازنشانی تنظیمات، اینباندها، کلاینت‌ها، مدیر و 2FA را حذف نمی‌کند؛
   حالت کامل شبکه پورت را 2087، مسیر مخفی را تصادفی و SSL را خاموش می‌کند.
 - گواهی Cloudflare دو راه دارد: گواهی معتبر Let's Encrypt با چالش DNS
@@ -217,7 +217,7 @@ sudo bash install.sh
   BBR با تنظیم دائمی sysctl و تست سرعت با Speedtest رسمی Ookla انجام
   می‌شود.
 - PostgreSQL در این منو یک سرویس اختیاری جدا برای کاربردهای دیگر است؛
-  دیتابیس خود نکسوس‌پنل SQLite می‌ماند و با این گزینه جابه‌جا نمی‌شود.
+  دیتابیس خود تیزرو‌پنل SQLite می‌ماند و با این گزینه جابه‌جا نمی‌شود.
 - بکاپ، اطلاعات ورود، نسخه Xray و سرویس‌های جانبی از زیرمنوی «مشاهده
   تنظیمات فعلی» و «بررسی وضعیت و سلامت» هم در دسترس‌اند.
 
@@ -229,7 +229,7 @@ sudo bash install.sh
 4. **دامنه یا IP عمومی** برای لینک‌های اشتراک (پیش‌فرض: IP سرور)
 
 بعد آخرین نسخه Xray-core را از مخزن رسمی XTLS دانلود می‌کند، پنل را در
-`/opt/nexus` نصب می‌کند، سرویس‌های systemd را فعال می‌کند و در پایان آدرس
+`/opt/tizropanel` نصب می‌کند، سرویس‌های systemd را فعال می‌کند و در پایان آدرس
 پنل (مثل `http://IP:2087`)، نام کاربری، رمز و توکن API را نشان می‌دهد.
 اگر فایروال ufw فعال باشد، پورت پنل خودکار باز می‌شود.
 
@@ -256,47 +256,47 @@ sudo bash install.sh install
   می‌رسد و بازدید بعدی با `304` جواب می‌گیرد)؛ تنظیمات پنل کش
   کوتاه‌مدت دارند و SQLite با WAL و `synchronous=NORMAL` کار می‌کند.
 - لاگ درخواست‌های موفق به journald نوشته نمی‌شود (در لاگ حسابرسی خود
-  پنل هست)؛ برای لاگ کامل `NEXUS_ACCESS_LOG=1` را در `.env` بگذارید.
+  پنل هست)؛ برای لاگ کامل `TIZROPANEL_ACCESS_LOG=1` را در `.env` بگذارید.
 - در systemd، Xray اولویت زمان‌بندی بالاتری از پنل دارد، سقف فایل باز
   و نرخ لاگ مشخص است و کرش‌لوپ سرویس‌ها محدود می‌شود.
 
-## دستور nexus
+## دستور tizropanel
 
-بعد از نصب، دستور `nexus` روی سرور در دسترس است:
+بعد از نصب، دستور `tizropanel` روی سرور در دسترس است:
 
 | دستور | کار |
 |---|---|
-| `nexus` | منوی تعاملی مدیریت ۰ تا ۲۸ |
-| `nexus install` | نصب / تعمیر نصب موجود (داده حفظ می‌شود) |
-| `nexus update` | به‌روزرسانی پایدار پنل و Xray (قبلش بکاپ) |
-| `nexus update-dev [شاخه]` | به‌روزرسانی از کانال توسعه |
-| `nexus update-menu` | تازه‌سازی خود منوی مدیریت و دستور `nexus` |
-| `nexus legacy [برچسب]` | نسخه قدیمی‌تر پنل یا انتخاب نسخه Xray |
-| `nexus uninstall` | حذف پنل (درباره نگه‌داشتن داده سؤال می‌شود) |
-| `nexus credentials-menu` | تغییر/بازنشانی/مشاهده اطلاعات ورود مدیر |
-| `nexus reset-base-path` | بازنشانی مسیر مخفی وب |
-| `nexus reset-settings [panel\|full]` | بازنشانی تنظیمات پنل |
-| `nexus change-port [پورت]` | تغییر پورت پنل |
-| `nexus current-settings` | تنظیمات فعلی + بکاپ/جانبی/نسخه Xray |
-| `nexus start` / `nexus stop` | روشن / خاموش‌کردن پنل و Xray |
-| `nexus restart` | ری‌استارت پنل و Xray |
-| `nexus restart-xray` | ری‌استارت فقط هسته Xray |
-| `nexus status` | وضعیت و سلامت پنل، هسته، SSL و کانفیگ |
-| `nexus logs [all\|follow\|panel\|xray\|fail2ban]` | مدیریت لاگ‌ها |
-| `nexus autostart [enable\|disable\|status]` | شروع خودکار |
-| `nexus ssl` | گواهی SSL: certbot / self-signed / فایل موجود / خاموش |
-| `nexus cloudflare-ssl` | گواهی Cloudflare با DNS یا Origin CA |
-| `nexus ip-limit` | محدودیت IP و Fail2ban |
-| `nexus firewall` | مدیریت فایروال |
-| `nexus ssh-forwarding` | مدیریت فورواردینگ SSH |
-| `nexus postgres` | مدیریت PostgreSQL اختیاری |
-| `nexus bbr` | وضعیت/فعال/غیرفعال‌کردن BBR |
-| `nexus geo` | به‌روزرسانی فایل‌های Geo |
-| `nexus speedtest` | تست سرعت رسمی Ookla |
-| `nexus backup` | بکاپ داده و تنظیمات در `/root/nexus-backups` |
-| `nexus change-credentials` | تغییر دستی نام کاربری و رمز عبور مدیر |
-| `nexus change` | تغییر یکجای پورت/نام کاربری/رمز/مسیر پایه |
-| `nexus help` | راهنما |
+| `tizropanel` | منوی تعاملی مدیریت ۰ تا ۲۸ |
+| `tizropanel install` | نصب / تعمیر نصب موجود (داده حفظ می‌شود) |
+| `tizropanel update` | به‌روزرسانی پایدار پنل و Xray (قبلش بکاپ) |
+| `tizropanel update-dev [شاخه]` | به‌روزرسانی از کانال توسعه |
+| `tizropanel update-menu` | تازه‌سازی خود منوی مدیریت و دستور `tizropanel` |
+| `tizropanel legacy [برچسب]` | نسخه قدیمی‌تر پنل یا انتخاب نسخه Xray |
+| `tizropanel uninstall` | حذف پنل (درباره نگه‌داشتن داده سؤال می‌شود) |
+| `tizropanel credentials-menu` | تغییر/بازنشانی/مشاهده اطلاعات ورود مدیر |
+| `tizropanel reset-base-path` | بازنشانی مسیر مخفی وب |
+| `tizropanel reset-settings [panel\|full]` | بازنشانی تنظیمات پنل |
+| `tizropanel change-port [پورت]` | تغییر پورت پنل |
+| `tizropanel current-settings` | تنظیمات فعلی + بکاپ/جانبی/نسخه Xray |
+| `tizropanel start` / `tizropanel stop` | روشن / خاموش‌کردن پنل و Xray |
+| `tizropanel restart` | ری‌استارت پنل و Xray |
+| `tizropanel restart-xray` | ری‌استارت فقط هسته Xray |
+| `tizropanel status` | وضعیت و سلامت پنل، هسته، SSL و کانفیگ |
+| `tizropanel logs [all\|follow\|panel\|xray\|fail2ban]` | مدیریت لاگ‌ها |
+| `tizropanel autostart [enable\|disable\|status]` | شروع خودکار |
+| `tizropanel ssl` | گواهی SSL: certbot / self-signed / فایل موجود / خاموش |
+| `tizropanel cloudflare-ssl` | گواهی Cloudflare با DNS یا Origin CA |
+| `tizropanel ip-limit` | محدودیت IP و Fail2ban |
+| `tizropanel firewall` | مدیریت فایروال |
+| `tizropanel ssh-forwarding` | مدیریت فورواردینگ SSH |
+| `tizropanel postgres` | مدیریت PostgreSQL اختیاری |
+| `tizropanel bbr` | وضعیت/فعال/غیرفعال‌کردن BBR |
+| `tizropanel geo` | به‌روزرسانی فایل‌های Geo |
+| `tizropanel speedtest` | تست سرعت رسمی Ookla |
+| `tizropanel backup` | بکاپ داده و تنظیمات در `/root/tizropanel-backups` |
+| `tizropanel change-credentials` | تغییر دستی نام کاربری و رمز عبور مدیر |
+| `tizropanel change` | تغییر یکجای پورت/نام کاربری/رمز/مسیر پایه |
+| `tizropanel help` | راهنما |
 
 ## قدم‌های اول
 
@@ -331,11 +331,11 @@ gRPC، HTTPUpgrade، XHTTP و mKCP** و امنیت **TLS/Reality** و
 ## API
 
 پنل یک API HTTP دارد که با توکن Bearer احراز هویت می‌شود. توکن هنگام نصب
-ساخته و نمایش داده می‌شود و در `/opt/nexus/.env` با کلید `NEXUS_API_TOKEN`
+ساخته و نمایش داده می‌شود و در `/opt/tizropanel/.env` با کلید `TIZROPANEL_API_TOKEN`
 ذخیره است:
 
 ```bash
-curl -H "Authorization: Bearer <NEXUS_API_TOKEN>" http://IP:2087/api/status
+curl -H "Authorization: Bearer <TIZROPANEL_API_TOKEN>" http://IP:2087/api/status
 ```
 
 مسیرهای اصلی API (همه با همان هدر Bearer):
@@ -409,31 +409,31 @@ server {
 ```
 
 اگر دامنه دارید، همان را به‌عنوان «دامنه یا IP عمومی» هنگام نصب بدهید تا
-لینک‌های اشتراک با دامنه ساخته شوند (بعداً در `/opt/nexus/.env` با کلید
-`NEXUS_PUBLIC_HOST` هم قابل تغییر است؛ بعد از تغییر `nexus restart` بزنید).
+لینک‌های اشتراک با دامنه ساخته شوند (بعداً در `/opt/tizropanel/.env` با کلید
+`TIZROPANEL_PUBLIC_HOST` هم قابل تغییر است؛ بعد از تغییر `tizropanel restart` بزنید).
 
 ## بکاپ، آپدیت و حذف
 
-- **بکاپ:** `nexus backup` از پوشه داده و فایل تنظیمات یک فایل
-  `tar.gz` با تاریخ در `/root/nexus-backups` می‌سازد (دسترسی 600).
-  برای برگرداندن: `tar -xzf <فایل بکاپ> -C /opt/nexus` و بعد
-  `nexus restart`.
-- **آپدیت:** `nexus update` اول بکاپ می‌گیرد، فایل‌های جدید پنل را
+- **بکاپ:** `tizropanel backup` از پوشه داده و فایل تنظیمات یک فایل
+  `tar.gz` با تاریخ در `/root/tizropanel-backups` می‌سازد (دسترسی 600).
+  برای برگرداندن: `tar -xzf <فایل بکاپ> -C /opt/tizropanel` و بعد
+  `tizropanel restart`.
+- **آپدیت:** `tizropanel update` اول بکاپ می‌گیرد، فایل‌های جدید پنل را
   می‌آورد (تنظیمات و داده دست نمی‌خورند)، Xray را به آخرین نسخه می‌رساند
   و سرویس‌ها را ری‌استارت می‌کند. اگر سرویس بالا نیامد، باینری قبلی Xray
   (`/usr/local/bin/xray.bak`) برگردانده می‌شود و مسیر بکاپ برای بازیابی
   دستی چاپ می‌شود.
-- **حذف:** `nexus uninstall` سرویس‌ها و دستور `nexus` را برمی‌دارد و
+- **حذف:** `tizropanel uninstall` سرویس‌ها و دستور `tizropanel` را برمی‌دارد و
   جداگانه می‌پرسد داده‌ها و باینری Xray هم حذف شوند یا بمانند.
 
 ## Docker و توزیع‌های دیگر
 
 نصب‌کننده علاوه بر Ubuntu/Debian روی Fedora/CentOS/RHEL/Alma/Rocky
 (dnf/yum)، Arch (pacman) و Alpine (apk + OpenRC) هم کار می‌کند؛ منوی
-`nexus` گزینه‌های SSL (certbot/خودامضا)، Fail2ban، به‌روزرسانی Geo،
+`tizropanel` گزینه‌های SSL (certbot/خودامضا)، Fail2ban، به‌روزرسانی Geo،
 انتخاب نسخه Xray با بررسی sha256، نصب سایدکار TUIC/AmneziaWG و
 نمایش/ریست رمز مدیر دارد. نصب می‌تواند نام کاربری/رمز تصادفی و مسیر
-مخفی تصادفی بسازد و نتیجه در `/opt/nexus/install-result.env` ذخیره
+مخفی تصادفی بسازد و نتیجه در `/opt/tizropanel/install-result.env` ذخیره
 می‌شود. با Docker هم می‌شود:
 
 ```bash
@@ -443,10 +443,10 @@ docker compose up -d
 ## نکته‌های امنیتی
 
 - رمز مدیر و توکن API را قوی و محرمانه نگه دارید؛ فایل
-  `/opt/nexus/.env` شامل هر دو است و با دسترسی 600 ذخیره می‌شود.
+  `/opt/tizropanel/.env` شامل هر دو است و با دسترسی 600 ذخیره می‌شود.
 - پنل را بدون HTTPS روی اینترنت رها نکنید؛ یا پشت ریورس‌پروکسی با گواهی
   بگذارید یا دسترسی پورت پنل را در فایروال به IP خودتان محدود کنید.
-- سرویس‌ها با کاربر محدود `nexus` اجرا می‌شوند، نه root. پنل فقط اجازه
+- سرویس‌ها با کاربر محدود `tizropanel` اجرا می‌شوند، نه root. پنل فقط اجازه
   ری‌استارت سرویس `xray` را دارد (قانون polkit که نصب‌کننده می‌گذارد).
 - بکاپ‌ها شامل داده کلاینت‌ها و تنظیمات‌اند؛ آن‌ها را جای امن نگه دارید.
 
@@ -460,8 +460,8 @@ docker compose up -d
 - **محدودیت IP** از روی Access Log Xray ردیابی می‌شود و می‌تواند کاربر
   را غیرفعال کند، ولی  با Fail2ban آی‌پی را در فایروال بن
   نمی‌کند. **HWID** ذخیره می‌شود ولی اعمالش به کلاینت/اشتراک وابسته است.
-- **AmneziaWG** و **TUIC v5** پروتکل Xray-core نیستند؛ نکسوس‌پنل آن‌ها را
-  داخل خود برنامه (Go) اجرا می‌کند. NexusPanel اینباند، کاربر، لینک اشتراک
+- **AmneziaWG** و **TUIC v5** پروتکل Xray-core نیستند؛ تیزرو‌پنل آن‌ها را
+  داخل خود برنامه (Go) اجرا می‌کند. TizroPanel اینباند، کاربر، لینک اشتراک
   و کانفیگ بومی آن‌ها را می‌سازد و اگر باینری سایدکار
   (`awg-quick`/`tuic-server`) و یونیت systemd آن روی سرور باشد ری‌استارتش
   می‌کند، ولی موتور آن‌ها داخل خود پنل نیست و آمار ترافیک سایدکار مثل
@@ -472,7 +472,7 @@ docker compose up -d
   جابه‌جایی از Export/Import JSON و بکاپ استفاده کنید). رابط کاربری
   فارسی/English است.
 - آمار ترافیک از **API آمار Xray** خوانده می‌شود و هر
-  `NEXUS_STATS_INTERVAL` ثانیه (پیش‌فرض 60) به‌روز می‌شود؛ پس مصرف
+  `TIZROPANEL_STATS_INTERVAL` ثانیه (پیش‌فرض 60) به‌روز می‌شود؛ پس مصرف
   لحظه‌ای نیست و با ری‌استارت Xray شمارنده‌های خام آن صفر می‌شوند
   (پنل مجموع مصرف را خودش نگه می‌دارد).
 
@@ -480,38 +480,24 @@ docker compose up -d
 
 | مسیر | توضیح |
 |---|---|
-| `/opt/nexus` | فایل‌های پنل |
-| `/opt/nexus/data` | داده‌ها و کانفیگ تولیدشده `xray.json` |
-| `/opt/nexus/.env` | تنظیمات و کلیدها (600) |
+| `/opt/tizropanel` | فایل‌های پنل |
+| `/opt/tizropanel/data` | داده‌ها و کانفیگ تولیدشده `xray.json` |
+| `/opt/tizropanel/.env` | تنظیمات و کلیدها (600) |
 | `/usr/local/bin/xray` | باینری Xray-core |
 | `/usr/local/share/xray` | فایل‌های geoip/geosite |
-| `/usr/local/bin/nexus` | دستور مدیریت |
-| `/root/nexus-backups` | بکاپ‌ها |
+| `/usr/local/bin/tizropanel` | دستور مدیریت |
+| `/root/tizropanel-backups` | بکاپ‌ها |
 
 ## نصب غیرتعاملی
 
 برای نصب خودکار می‌توانید مقادیر را با متغیر محیطی بدهید:
 
 ```bash
-sudo NEXUS_PORT=2087 NEXUS_ADMIN_USER=admin \
-     NEXUS_ADMIN_PASSWORD='رمز-قوی' NEXUS_PUBLIC_HOST=panel.example.com \
+sudo TIZROPANEL_PORT=2087 TIZROPANEL_ADMIN_USER=admin \
+     TIZROPANEL_ADMIN_PASSWORD='رمز-قوی' TIZROPANEL_PUBLIC_HOST=panel.example.com \
      bash install.sh install
 ```
 
-`NEXUS_REPO` آدرس مخزنی است که وقتی اسکریپت بدون فایل‌های محلی اجرا شود
-(مثلاً از pipe) از آن clone می‌شود و `NEXUS_ASSUME_YES=1` تأییدهای معمول
+`TIZROPANEL_REPO` آدرس مخزنی است که وقتی اسکریپت بدون فایل‌های محلی اجرا شود
+(مثلاً از pipe) از آن clone می‌شود و `TIZROPANEL_ASSUME_YES=1` تأییدهای معمول
 را خودکار می‌کند (حذف داده همیشه تأیید دستی می‌خواهد).
-
-
----
-
-## English summary
-
-NexusPanel is a self-hosted web panel for managing Xray-core servers: create inbounds and clients, issue subscription links, and control traffic quotas and expiry dates. It supports VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC and WireGuard, multi-node sync, and a Telegram bot.
-
-## Demo & screenshots
-
-- **Try the UI without a server:** open [`demo.html`](demo.html) in a browser — it renders the panel interface with fake data only, so it is safe for screenshots and walkthroughs.
-- **Screenshots:** no screenshot images are committed yet. To add them, capture the dashboard, inbounds and clients pages from `demo.html` (fake data, no real server details), save them under `docs/screenshots/` (for example `docs/screenshots/dashboard.png`), and uncomment the line below.
-
-<!-- ![NexusPanel dashboard](docs/screenshots/dashboard.png) -->

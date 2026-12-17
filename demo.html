@@ -7,9 +7,9 @@
 <meta name="theme-color" content="#ffb02e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="NexusPanel">
+<meta name="apple-mobile-web-app-title" content="TizroPanel">
 <!-- PWA: در نسخه واقعی manifest.webmanifest + service worker کنار پنل سرو می‌شود؛ دمو فقط UI نصب را نشان می‌دهد -->
-<title>نکسوس‌پنل | NexusPanel</title>
+<title>تیزرو‌پنل | TizroPanel</title>
 <style>
 :root{--bg:#1d1226;--bg2:#2a1838;--card:#2e1d42;--card2:#3a2754;--text:#fff6ea;--muted:#cbb8dd;
 --accent:#ffb02e;--accent2:#ff6b4a;--mint:#2ee6a8;--danger:#ff5d7a;--border:#553a73;--radius:26px;--input:#241536}
@@ -152,8 +152,8 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 </head>
 <body>
 <div id="login" class="card hidden">
-  <div class="logo" style="font-size:32px;justify-content:center">نکسوس‌پنل</div>
-  <p class="muted">به نکسوس خوش آمدید — ورود به مرکز فرمان</p>
+  <div class="logo" style="font-size:32px;justify-content:center">تیزرو‌پنل</div>
+  <p class="muted">به تیزرو خوش آمدید — ورود به مرکز فرمان</p>
   <form id="loginForm">
     <label>نام کاربری</label><input id="liUser" autocomplete="username" required>
     <div style="height:10px"></div>
@@ -167,7 +167,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 
 <div id="app" class="hidden">
 <header>
-  <div class="logo">نکسوس‌پنل <small>NexusPanel</small></div><span class="muted" id="panelTitle">مرکز فرمان شبکه</span>
+  <div class="logo">تیزرو‌پنل <small>TizroPanel</small></div><span class="muted" id="panelTitle">مرکز فرمان شبکه</span>
   <button id="menuBtn" onclick="toggleMenu()" aria-expanded="false" aria-controls="mainNav">☰ منو</button>
   <button id="alertBell" onclick="openAlerts()" aria-label="هشدارها">🔔<span id="alertCount" class="hidden">0</span></button>
   <nav id="mainNav">
@@ -190,7 +190,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
   </nav>
 </header>
 <main>
-<section id="tab-dash"><p class="hero"><b>رصدخانه نکسوس</b><br>همه گذرگاه‌ها، کاربران و ترافیک شبکه‌تان در یک نگاه.</p>
+<section id="tab-dash"><p class="hero"><b>رصدخانه تیزرو</b><br>همه گذرگاه‌ها، کاربران و ترافیک شبکه‌تان در یک نگاه.</p>
   <div class="card"><div class="row"><input id="searchBox" placeholder="جستجو در اینباندها و کاربران…" style="flex:1">
   <button onclick="doSearch()">جستجو</button></div><div id="searchResult"></div></div>
   <div class="grid" id="stats"></div>
@@ -217,7 +217,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     <p class="muted">قبل از تعویض باینری، بکاپ نسخه فعلی گرفته و بعد از آپدیت سرویس Xray ری‌استارت و سلامت آن بررسی می‌شود.</p></div>
   <div class="card"><h2>نصب به‌صورت اپ (PWA)</h2>
     <p class="muted">پنل به‌صورت Progressive Web App قابل نصب روی موبایل/دسکتاپ است (manifest + service worker؛ نیازمند HTTPS یا localhost). در این دمو نصب واقعی انجام نمی‌شود.</p>
-    <div class="row"><button class="primary" id="pwaInstallBtn" onclick="installPwa()">نصب NexusPanel</button>
+    <div class="row"><button class="primary" id="pwaInstallBtn" onclick="installPwa()">نصب TizroPanel</button>
     <span id="pwaState" class="muted">وضعیت: در مرورگر باز است (نصب نشده)</span></div></div>
 </section>
 
@@ -248,7 +248,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
         <div><label>حجم کل (GB، ۰=نامحدود)</label><input id="ibGb" type="number" step="0.1" min="0" value="0"></div>
         <div><label>انقضا (روز، ۰=نامحدود)</label><input id="ibDays" type="number" min="0" value="0"></div>
         <div><label>ریست ترافیک (روز ماه، ۰=خاموش)</label><input id="ibResetDay" type="number" min="0" max="31" value="0"></div>
-        <p class="muted wide">قدم‌به‌قدم جلو بروید: پایه ← پروتکل ← انتقال ← امنیت ← اسنیفینگ ← پیشرفته؛ در پایان ذخیره کنید. ظاهر و نام‌ها مال نکسوس‌پنل است.</p>
+        <p class="muted wide">قدم‌به‌قدم جلو بروید: پایه ← پروتکل ← انتقال ← امنیت ← اسنیفینگ ← پیشرفته؛ در پایان ذخیره کنید. ظاهر و نام‌ها مال تیزرو‌پنل است.</p>
       </div></div>
 
       <div class="ibPane hidden" data-ibpane="protocol"><div class="form">
@@ -531,7 +531,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-xray" class="hidden">
   <div class="card">
     <div class="nodeHero">
-      <div><h2>🚀 خروجی‌های نکسوس</h2>
+      <div><h2>🚀 خروجی‌های تیزرو</h2>
       <p class="muted">مسیر خروج ترافیک را بسازید؛ هر خروجی با Tag خودش در مسیریابی و Balancer صدا زده می‌شود. هر تغییری با ذخیره روی کانفیگ Xray اعمال می‌شود.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
@@ -640,7 +640,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     <div class="row"><button type="button" onclick="saveOutbounds()">ذخیره همه خروجی‌ها</button></div></details>
   </div>
   <div class="card"><h2>خروجی‌های ساخته‌شده</h2><div id="outboundList" class="nodeCards"></div></div>
-  <div class="card"><h2>🧭 قطب‌نمای نکسوس (مسیریابی)</h2>
+  <div class="card"><h2>🧭 قطب‌نمای تیزرو (مسیریابی)</h2>
     <p class="muted">ترتیب اجرا: سپر مسدودسازی ← قوانین شما ← مسیر مستقیم ← IPv4 ← خروجی پیش‌فرض. هر تغییر با ذخیره روی کانفیگ Xray اعمال می‌شود؛ برای اعمال نهایی هسته را ری‌استارت کنید.</p>
     <div class="hostTabs" role="tablist" aria-label="بخش‌های مسیریابی">
       <button type="button" id="routeTabBasic" class="active" onclick="routeTab('basic')">🛰 مسیریابی پایه</button>
@@ -797,8 +797,8 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-nodes" class="hidden">
   <div class="card">
     <div class="nodeHero">
-      <div><h2>🌐 گره‌های نکسوس</h2>
-      <p class="muted">سرورهای دیگر نکسوس‌پنل را به این مرکز وصل کنید؛ هر گره نکسوس خودش را دارد و از همین‌جا پایش می‌شود.</p></div>
+      <div><h2>🌐 گره‌های تیزرو</h2>
+      <p class="muted">سرورهای دیگر تیزرو‌پنل را به این مرکز وصل کنید؛ هر گره تیزرو خودش را دارد و از همین‌جا پایش می‌شود.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
     <div class="nodeStats" id="nodeStats"></div>
@@ -825,7 +825,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
         </div></div>
       </div>
       <div class="row" style="margin-top:16px">
-        <button class="primary" id="nodeSaveBtn">افزودن گره به نکسوس</button>
+        <button class="primary" id="nodeSaveBtn">افزودن گره به تیزرو</button>
         <button type="button" onclick="testNodeForm()">📡 آزمون اتصال</button>
         <button type="button" class="hidden" id="nodeCancelBtn" onclick="resetNodeForm()">لغو ویرایش</button>
         <span id="nodeTestResult" class="muted"></span>
@@ -857,7 +857,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-hosts" class="hidden">
   <div class="card">
     <div class="nodeHero">
-      <div><h2>🏠 پل‌های اتصال نکسوس</h2>
+      <div><h2>🏠 پل‌های اتصال تیزرو</h2>
       <p class="muted">برای یک یا چند اینباند، نشانی جایگزین CDN یا دامنه دیگر بسازید؛ هر پل در اشتراک کاربر به‌صورت کانفیگ جدا می‌آید.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
@@ -992,7 +992,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-settings" class="hidden">
   <div class="card cmdDeck">
     <div class="nodeHero">
-      <div><h2>🎛 مرکز فرمان نکسوس</h2>
+      <div><h2>🎛 مرکز فرمان تیزرو</h2>
       <p class="muted">تنظیمات پنل در بخش‌های جدا: عمومی، اعلان، گواهی، ترافیک خارجی، زمان و LDAP. تغییر نشانی/پورت/مسیر/گواهی بعد از ری‌استارت پنل اعمال می‌شود.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
@@ -1134,9 +1134,9 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 
     <div data-cmdpane="datetime" class="cmdPane hidden">
       <div class="nodeGroups">
-        <div class="nodeGroup"><h3>🕒 منطقه زمانی نکسوس</h3><div class="form">
-          <div><label>Timezone</label><input data-setting="panel_timezone" class="ltr" list="nexusTimezones" placeholder="Asia/Tehran">
-            <datalist id="nexusTimezones"><option value="Asia/Tehran"></option><option value="UTC"></option><option value="Europe/Berlin"></option><option value="Europe/London"></option><option value="Asia/Dubai"></option><option value="Asia/Istanbul"></option><option value="Europe/Moscow"></option><option value="America/New_York"></option><option value="America/Los_Angeles"></option></datalist></div>
+        <div class="nodeGroup"><h3>🕒 منطقه زمانی تیزرو</h3><div class="form">
+          <div><label>Timezone</label><input data-setting="panel_timezone" class="ltr" list="tizropanelTimezones" placeholder="Asia/Tehran">
+            <datalist id="tizropanelTimezones"><option value="Asia/Tehran"></option><option value="UTC"></option><option value="Europe/Berlin"></option><option value="Europe/London"></option><option value="Asia/Dubai"></option><option value="Asia/Istanbul"></option><option value="Europe/Moscow"></option><option value="America/New_York"></option><option value="America/Los_Angeles"></option></datalist></div>
           <div><label>NTP Server</label><input data-setting="ntp_server" class="ltr"></div>
           <div class="wide muted">زمان فعلی پنل: <b id="panelCurrentTime">…</b></div>
           <div class="wide muted">این منطقه زمانی برای نام بکاپ و نمایش زمان پنل استفاده می‌شود؛ ساعت سیستم‌عامل سرور تغییر نمی‌کند.</div>
@@ -1224,7 +1224,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     <h3>ربات تلگرام</h3>
     <div class="form">
       <div><label>ربات فعال</label><select id="tgBotEnable"><option value="1">روشن</option><option value="0">خاموش</option></select></div>
-      <div><label>یوزرنیم ربات</label><input id="tgBotUser" class="ltr" placeholder="@nexus_bot"></div>
+      <div><label>یوزرنیم ربات</label><input id="tgBotUser" class="ltr" placeholder="@tizropanel_bot"></div>
       <div><label>حالت دریافت</label><select id="tgBotMode"><option>polling</option><option>webhook</option></select></div>
       <div><label>ادمین‌های ربات (Chat ID با ویرگول)</label><input id="tgBotAdmins" class="ltr"></div>
       <div><label>دستورهای فعال</label><select id="tgBotCmds"><option value="all">/start /status /usage /inbounds /restart</option><option value="readonly">فقط خواندنی: /start /status /usage</option><option value="off">بدون دستور (فقط اعلان)</option></select></div>
@@ -1295,7 +1295,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 </div></div>
 <div id="toast"></div>
 <script>
-// NexusPanel demo mock API (sample data only, no server)
+// TizroPanel demo mock API (sample data only, no server)
 (function(){
   const now=Math.floor(Date.now()/1000);
   const inbounds=[
@@ -1314,9 +1314,9 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     {id:3,inbound_id:2,name:'carol',email:'carol',uuid:'33333333-3333-4333-8333-333333333333',password:'demo',sub_id:'carol-sub',total_bytes:0,expiry_ts:0,enable:1,limit_ip:0,up:536870912,down:2147483648,comment:'',tg_id:'',group_id:null,flow:'',reset_days:0,hwid_limit:0,online:true,subscription_url:'https://panel.example.com/sub/carol-sub',share_link:'vmess://demo'},
     {id:4,inbound_id:3,name:'dave',email:'dave',uuid:'44444444-4444-4444-8444-444444444444',password:'demo',sub_id:'dave-sub',total_bytes:21474836480,expiry_ts:now+3*86400,enable:0,limit_ip:1,up:10737418240,down:10737418240,comment:'تمام‌شده',tg_id:'',group_id:null,flow:'',reset_days:0,hwid_limit:0,online:false,subscription_url:'https://panel.example.com/sub/dave-sub',share_link:'ss://demo@vpn.example.com:8388#FI-dave'}
   ];
-  const settings={public_host:'vpn.example.com',admin_user:'admin',has_api_token:true,panel_title:'NexusPanel',sub_title:'NexusPanel',sub_update_interval:'12',sub_support_url:'',sub_announce:'',sub_enable:'1',traffic_reset_day:'0',log_level:'warning',access_log:'',error_log:'',ip_limit_action:'log',tg_bot_token:'',tg_chat_id:'',tg_notify:'0',discord_webhook:'',webhook_url:'',auto_backup_hours:'24',auto_backup_keep:'7',alert_expiry_days:'3',alert_usage_percent:'90',alert_disk_percent:'90',totp_enabled:'0',
+  const settings={public_host:'vpn.example.com',admin_user:'admin',has_api_token:true,panel_title:'TizroPanel',sub_title:'TizroPanel',sub_update_interval:'12',sub_support_url:'',sub_announce:'',sub_enable:'1',traffic_reset_day:'0',log_level:'warning',access_log:'',error_log:'',ip_limit_action:'log',tg_bot_token:'',tg_chat_id:'',tg_notify:'0',discord_webhook:'',webhook_url:'',auto_backup_hours:'24',auto_backup_keep:'7',alert_expiry_days:'3',alert_usage_percent:'90',alert_disk_percent:'90',totp_enabled:'0',
     panel_listen_ip:'0.0.0.0',panel_listen_domain:'',panel_listen_port:'2087',panel_uri_path:'/',session_duration_minutes:'360',public_ip_refresh_minutes:'5',detect_public_ipv6:'1',public_ipv4_override:'',public_ipv6_override:'',public_ipv4_detected:'203.0.113.10',public_ipv6_detected:'',trusted_proxy_cidrs:'127.0.0.1/32,::1/128',reality_scan_candidates:'www.cloudflare.com:443,www.microsoft.com:443,www.amazon.com:443',ip_limit_allowlist:'',
-    notify_enabled:'1',notify_events:'login,expiry,usage,disk,backup,certificate',notify_parse_mode:'',discord_username:'NexusPanel',discord_avatar_url:'',webhook_secret:'',has_webhook_secret:false,email_notify_enabled:'0',smtp_host:'',smtp_port:'587',smtp_username:'',smtp_password:'',has_smtp_password:false,smtp_from:'',smtp_to:'',smtp_tls:'starttls',
+    notify_enabled:'1',notify_events:'login,expiry,usage,disk,backup,certificate',notify_parse_mode:'',discord_username:'TizroPanel',discord_avatar_url:'',webhook_secret:'',has_webhook_secret:false,email_notify_enabled:'0',smtp_host:'',smtp_port:'587',smtp_username:'',smtp_password:'',has_smtp_password:false,smtp_from:'',smtp_to:'',smtp_tls:'starttls',
     panel_ssl_enabled:'0',panel_cert_path:'',panel_key_path:'',panel_cert_domain:'panel.example.com',acme_email:'',acme_auto_renew:'1',cert_renew_days:'30',panel_tls_min_version:'1.2',panel_hsts:'0',certificate_info:{enabled:false,exists:false,cert_path:'',days_left:null},
     external_traffic_enabled:'0',external_traffic_name:'',external_traffic_url:'',external_traffic_token:'',has_external_traffic_token:false,external_traffic_allow_private:'0',external_traffic_interval_minutes:'60',external_traffic_reset_day:'1',external_traffic_quota_gb:'1000',external_traffic_up:'10737418240',external_traffic_down:'53687091200',external_traffic_last_sync:String(now-3600),external_traffic_error:'',
     panel_timezone:'Asia/Tehran',date_format:'YYYY/MM/DD',time_format:'24h',week_start:'saturday',ntp_server:'pool.ntp.org',panel_current_time:new Date().toLocaleString('fa-IR'),
@@ -1328,20 +1328,20 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
   let routingRulesDemo=[{type:'field',ruleTag:'youtube-warp',domain:['domain:youtube.com'],outboundTag:'warp'}];
   const _splitDemo=v=>Array.isArray(v)?v:String(v||'').split(/[,\s]+/).filter(Boolean);
   const _routingDemo=()=>{const b=routingBasicDemo,pre=[],post=[];
-    if(b.block_bittorrent)pre.push({type:'field',ruleTag:'nexus-block-bittorrent',protocol:['bittorrent'],outboundTag:'block'});
-    if(b.block_ips.length)pre.push({type:'field',ruleTag:'nexus-block-ips',ip:b.block_ips,outboundTag:'block'});
-    if(b.block_domains.length)pre.push({type:'field',ruleTag:'nexus-block-domains',domain:b.block_domains,outboundTag:'block'});
-    if(b.direct_ips.length)post.push({type:'field',ruleTag:'nexus-direct-ips',ip:b.direct_ips,outboundTag:'direct'});
-    if(b.direct_domains.length)post.push({type:'field',ruleTag:'nexus-direct-domains',domain:b.direct_domains,outboundTag:'direct'});
-    if(b.ipv4_outbound)post.push({type:'field',ruleTag:'nexus-ipv4',ip:['0.0.0.0/0'],outboundTag:b.ipv4_outbound});
-    post.push({type:'field',ruleTag:'nexus-default',outboundTag:b.default_outbound});
+    if(b.block_bittorrent)pre.push({type:'field',ruleTag:'tizropanel-block-bittorrent',protocol:['bittorrent'],outboundTag:'block'});
+    if(b.block_ips.length)pre.push({type:'field',ruleTag:'tizropanel-block-ips',ip:b.block_ips,outboundTag:'block'});
+    if(b.block_domains.length)pre.push({type:'field',ruleTag:'tizropanel-block-domains',domain:b.block_domains,outboundTag:'block'});
+    if(b.direct_ips.length)post.push({type:'field',ruleTag:'tizropanel-direct-ips',ip:b.direct_ips,outboundTag:'direct'});
+    if(b.direct_domains.length)post.push({type:'field',ruleTag:'tizropanel-direct-domains',domain:b.direct_domains,outboundTag:'direct'});
+    if(b.ipv4_outbound)post.push({type:'field',ruleTag:'tizropanel-ipv4',ip:['0.0.0.0/0'],outboundTag:b.ipv4_outbound});
+    post.push({type:'field',ruleTag:'tizropanel-default',outboundTag:b.default_outbound});
     return {domainStrategy:b.domain_strategy,rules:pre.concat(routingRulesDemo,post),
       balancers:balancersDemo};};
   let hostsDemo=[{id:1,remark:'CDN آلمان',description:'مسیر پشتیبان اروپا',inbound_id:1,inbound_ids:[1,2],address:'cdn.example.com, cdn2.example.com:443',addresses:['cdn.example.com','cdn2.example.com:443'],port:0,tags:['cdn','اروپا'],node_ids:[1],enable:1,security:'tls',sni:'cdn.example.com',alpn:'h2,http/1.1',fingerprint:'chrome',allow_insecure:0,path:'/ws',host:'cdn.example.com',service_name:'',network:'',flow:'',clash_udp:1,clash_skip_cert_verify:0,clash_fingerprint:'chrome',clash_extra_json:''}];
   function ok(data){return Promise.resolve(new Response(JSON.stringify({success:true,data:data}),{status:200,headers:{'Content-Type':'application/json'}}));}
   window.fetch=function(url,opt){
     const path=String(url).split('?')[0];
-    if(path==='/api/status')return ok({inbounds:inbounds.length,inbounds_enabled:5,clients:clients.length,clients_active:3,traffic_up:6442450944,traffic_down:26843545600,online_clients:2,panel_title:'NexusPanel',csrf_token:'demo',xray:{state:'active',binary:'/usr/local/bin/xray',binary_present:true,service:'xray',config_path:'/opt/nexus/data/xray.json',last_error:''},system:{platform:'Linux Ubuntu 24.04',cpu_percent:12.5,mem_used:1073741824,mem_total:4294967296,disk_used:10737418240,disk_total:53687091200,uptime:864000,xray_version:'Xray 26.1.1'}});
+    if(path==='/api/status')return ok({inbounds:inbounds.length,inbounds_enabled:5,clients:clients.length,clients_active:3,traffic_up:6442450944,traffic_down:26843545600,online_clients:2,panel_title:'TizroPanel',csrf_token:'demo',xray:{state:'active',binary:'/usr/local/bin/xray',binary_present:true,service:'xray',config_path:'/opt/tizropanel/data/xray.json',last_error:''},system:{platform:'Linux Ubuntu 24.04',cpu_percent:12.5,mem_used:1073741824,mem_total:4294967296,disk_used:10737418240,disk_total:53687091200,uptime:864000,xray_version:'Xray 26.1.1'}});
     if(path==='/api/inbounds')return ok(inbounds);
     if(path==='/api/clients'&&(!opt||opt.method==='GET'))return ok(clients);
     const _method=(opt&&opt.method)||'GET';
@@ -1497,13 +1497,13 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     if(path==='/api/server/routing/test'&&_method==='POST'){
       const dom=String(_body.domain||'').toLowerCase(),ip=String(_body.ip||'');
       const priv=/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.)/.test(ip);
-      let target=routingBasicDemo.default_outbound,tag='nexus-default';
-      if(_body.protocol==='bittorrent'&&routingBasicDemo.block_bittorrent){target='block';tag='nexus-block-bittorrent';}
-      else if(priv&&routingBasicDemo.block_ips.includes('geoip:private')){target='block';tag='nexus-block-ips';}
+      let target=routingBasicDemo.default_outbound,tag='tizropanel-default';
+      if(_body.protocol==='bittorrent'&&routingBasicDemo.block_bittorrent){target='block';tag='tizropanel-block-bittorrent';}
+      else if(priv&&routingBasicDemo.block_ips.includes('geoip:private')){target='block';tag='tizropanel-block-ips';}
       else{const hit=routingRulesDemo.find(r=>(r.domain||[]).some(d=>{
           const h=d.replace(/^(domain|full):/,'');return dom===h||dom.endsWith('.'+h);}));
         if(hit){target=hit.outboundTag||hit.balancerTag;tag=hit.ruleTag||'';}
-        else if(ip&&routingBasicDemo.ipv4_outbound){target=routingBasicDemo.ipv4_outbound;tag='nexus-ipv4';}}
+        else if(ip&&routingBasicDemo.ipv4_outbound){target=routingBasicDemo.ipv4_outbound;tag='tizropanel-ipv4';}}
       return ok({matched:true,target:target,outbound_tag:target,balancer_tag:'',
         rule_index:0,rule_tag:tag,maybe:[],domain_strategy:routingBasicDemo.domain_strategy,
         reason:'نتیجه آزمایش در نمونه دمو'});}
@@ -1512,10 +1512,10 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     if(path==='/api/server/routing')return ok(_routingDemo());
     if(path==='/api/server/xray-template')return ok({log:{loglevel:'warning'},dns:{servers:['1.1.1.1','8.8.8.8']}});
     if(path==='/api/server/xray-config')return ok({inbounds:inbounds.map(i=>({tag:i.tag,protocol:i.protocol,port:i.port})),outbounds:[{tag:'direct',protocol:'freedom'}]});
-    if(path==='/api/server/logs')return ok({kind:'panel',lines:['NexusPanel started','client alice online','inbound-443 traffic updated']});
+    if(path==='/api/server/logs')return ok({kind:'panel',lines:['TizroPanel started','client alice online','inbound-443 traffic updated']});
     if(path==='/api/search')return ok({inbounds:inbounds.slice(0,1),clients:clients.slice(0,1)});
     if(path==='/api/server/generate-reality')return ok({private_key:'demoPrivateKey',public_key:'demoPublicKey',short_id:'ab12cd34'});
-    if(path==='/api/server/generate-cert'){let d='example.com';try{d=(JSON.parse(opt.body).domain||d)}catch(e){}return ok({tls_cert:'/opt/nexus/data/certs/auto-'+d+'-cert.pem',tls_key:'/opt/nexus/data/certs/auto-'+d+'-key.pem',sni:d,self_signed:true});}
+    if(path==='/api/server/generate-cert'){let d='example.com';try{d=(JSON.parse(opt.body).domain||d)}catch(e){}return ok({tls_cert:'/opt/tizropanel/data/certs/auto-'+d+'-cert.pem',tls_key:'/opt/tizropanel/data/certs/auto-'+d+'-key.pem',sni:d,self_signed:true});}
     if(path==='/api/server/generate-wireguard')return ok({private_key:'demoWGPrivate=',public_key:'demoWGPublic='});
     if(path==='/api/server/generate-uuid')return ok({uuid:(crypto.randomUUID?crypto.randomUUID():'55555555-5555-4555-8555-'+String(Date.now()).slice(-12))});
     if(path==='/api/server/export')return ok({version:2,inbounds:inbounds,clients:clients});
@@ -1554,18 +1554,18 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     if(path==='/api/templates')return ok({id:3,name:'قالب جدید',quota_gb:50,days:30});
     if(/^\/api\/templates\/\d+\/apply$/.test(path))return ok({id:99,name:'کاربر جدید'});
     if(path==='/api/server/backups')return ok([
-      {name:'nexus-20261217-030000.db',size:1048576,ts:now-3600},
-      {name:'nexus-20261216-030000.db',size:1048576,ts:now-90000}]);
+      {name:'tizropanel-20261217-030000.db',size:1048576,ts:now-3600},
+      {name:'tizropanel-20261216-030000.db',size:1048576,ts:now-90000}]);
     if(path==='/api/server/alerts')return ok([
       {key:'expiry-4',type:'expiry',client_id:4,client_name:'dave',text:'۳ روز تا انقضا مانده',severity:'warn'},
       {key:'usage-4',type:'usage',client_id:4,client_name:'dave',text:'۹۶٪ حجم مصرف شده',severity:'warn'},
       {key:'expiry-5',type:'expiry',client_id:5,client_name:'hossein',text:'منقضی شده است',severity:'bad'},
       {key:'usage-5',type:'usage',client_id:5,client_name:'hossein',text:'حجم تمام شده است',severity:'bad'}]);
-    if(path==='/api/server/logs')return ok({kind:'panel',lines:['NexusPanel info: panel started (demo)','NexusPanel info: xray config applied (demo)']});
+    if(path==='/api/server/logs')return ok({kind:'panel',lines:['TizroPanel info: panel started (demo)','TizroPanel info: xray config applied (demo)']});
     if(path==='/api/restart-xray')return ok({restarted:true});
-    if(path==='/api/server/automation/run')return ok({backup:'nexus-demo.db',backup_telegram:{sent:true},alerts:[{key:'expiry-4',type:'expiry',client_id:4,client_name:'dave',text:'۳ روز تا انقضا مانده',severity:'warn',sent_today:false}],backups:[]});
+    if(path==='/api/server/automation/run')return ok({backup:'tizropanel-demo.db',backup_telegram:{sent:true},alerts:[{key:'expiry-4',type:'expiry',client_id:4,client_name:'dave',text:'۳ روز تا انقضا مانده',severity:'warn',sent_today:false}],backups:[]});
     if(path==='/api/server/totp')return ok({enabled:false});
-    if(path==='/api/server/totp/setup')return ok({secret:'JBSWY3DPEHPK3PXP',uri:'otpauth://totp/NexusPanel:admin?secret=JBSWY3DPEHPK3PXP&issuer=NexusPanel'});
+    if(path==='/api/server/totp/setup')return ok({secret:'JBSWY3DPEHPK3PXP',uri:'otpauth://totp/TizroPanel:admin?secret=JBSWY3DPEHPK3PXP&issuer=TizroPanel'});
     if(path==='/api/server/audit')return ok([
       {id:3,ts:now-600,actor:'admin',action:'POST /api/clients',ip:'127.0.0.1'},
       {id:2,ts:now-3600,actor:'admin',action:'POST /api/inbounds',ip:'127.0.0.1'},
@@ -1579,14 +1579,14 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
   };
   document.addEventListener('DOMContentLoaded',function(){
     const b=document.createElement('div');
-    b.textContent='نمونه تستی NexusPanel — داده‌ها ساختگی‌اند';
+    b.textContent='نمونه تستی TizroPanel — داده‌ها ساختگی‌اند';
     b.style.cssText='background:#6d5cff;color:#fff;text-align:center;padding:8px;font-family:Tahoma';
     document.body.prepend(b);
   });
 })();
 </script>
 <script>
-let csrf = sessionStorage.getItem('nexus_csrf') || '';
+let csrf = sessionStorage.getItem('tizropanel_csrf') || '';
 let inbounds = [], clients = [], groups = [], nodes = [], hosts = [], settings = {};
 let nodesDemo=[{id:1,name:'گره هلند',remark:'مسیر اصلی اروپا',scheme:'https',address:'nl.example.com',port:2087,base_path:'/',enable:1,allow_private:0,tls_verify:'verify',connection_outbound:'direct',inbound_import:'all',url:'https://nl.example.com:2087',last_status:'online (42ms)',has_token:true}];
 let expandedIb = null;
@@ -1658,20 +1658,20 @@ function show(tab){ closeMenu(); ['dash','inbounds','clients','xray','logs','nod
   if(tab==='xray') loadXrayTab(); if(tab==='logs') loadLogs();
   if(tab==='advanced') loadAdvanced(); }
 function toggleTheme(){ document.body.classList.toggle('light');
-  localStorage.setItem('nexus_theme',document.body.classList.contains('light')?'light':'dark'); }
-if(localStorage.getItem('nexus_theme')==='light') document.body.classList.add('light');
+  localStorage.setItem('tizropanel_theme',document.body.classList.contains('light')?'light':'dark'); }
+if(localStorage.getItem('tizropanel_theme')==='light') document.body.classList.add('light');
 $('loginForm').onsubmit=async e=>{ e.preventDefault();
   try{ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({username:$('liUser').value,password:$('liPass').value,totp:$('liTotp').value})});
     const d=await r.json(); if(!r.ok) throw new Error(d.error||'ورود ناموفق');
-    csrf=d.data.csrf_token; sessionStorage.setItem('nexus_csrf',csrf); showApp();
+    csrf=d.data.csrf_token; sessionStorage.setItem('tizropanel_csrf',csrf); showApp();
   }catch(err){ toast(err.message,true); } };
 async function logout(){ try{ await api('/api/logout','POST',{}); }catch(e){}
-  csrf=''; sessionStorage.removeItem('nexus_csrf'); showLogin(); }
+  csrf=''; sessionStorage.removeItem('tizropanel_csrf'); showLogin(); }
 async function refresh(){
   try{
     const st=await api('/api/status');
-    if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('nexus_csrf',csrf); }
+    if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('tizropanel_csrf',csrf); }
     inbounds=await api('/api/inbounds'); clients=await api('/api/clients');
     groups=await api('/api/groups'); nodes=await api('/api/nodes'); hosts=await api('/api/hosts'); try{window._outbounds=await api('/api/server/outbounds');}catch(e){window._outbounds=[];}
     settings=await api('/api/settings');
@@ -2100,7 +2100,7 @@ function nodePayload(){ return {name:$('nodeName').value,remark:$('nodeRemark').
   inbound_import:$('nodeInboundImport').value}; }
 function resetNodeForm(){ $('nodeForm').reset(); $('nodeId').value='';
   $('nodePort').value=2087; $('nodeBasePath').value='/'; $('nodeEnable').checked=true;
-  $('nodeSaveBtn').textContent='افزودن گره به نکسوس';
+  $('nodeSaveBtn').textContent='افزودن گره به تیزرو';
   $('nodeCancelBtn').classList.add('hidden'); $('nodeTestResult').textContent=''; }
 function toggleNodeToken(){ const i=$('nodeToken');
   i.type=i.type==='password'?'text':'password'; }
@@ -2113,7 +2113,7 @@ $('nodeForm').onsubmit=async e=>{ e.preventDefault();
   const id=$('nodeId').value, payload=nodePayload();
   try{ const saved=await api(id?'/api/nodes/'+id:'/api/nodes',
       id?'PUT':'POST',payload);
-    toast(id?'گره به‌روز شد':'گره به نکسوس اضافه شد');
+    toast(id?'گره به‌روز شد':'گره به تیزرو اضافه شد');
     if(payload.inbound_import==='all'&&saved&&saved.id){
       try{ const pulled=await api('/api/nodes/'+saved.id+'/pull-inbounds','POST',{});
         if(pulled.imported&&pulled.imported.length)
@@ -2171,7 +2171,7 @@ function renderNodes(){
     '<button class="small" onclick="editNode('+n.id+')">ویرایش</button>'+
     (n.inbound_import==='none'?'':'<button class="small" onclick="pullNode('+n.id+')">دریافت اینباندها</button>')+
     '<button class="small danger" onclick="delNode('+n.id+')">حذف</button></div></article>';
-  }).join(''):'<p class="muted">هنوز گرهی به نکسوس وصل نشده است.</p>';
+  }).join(''):'<p class="muted">هنوز گرهی به تیزرو وصل نشده است.</p>';
   const sel=$('nodeOutbound'), current=sel.value||'direct';
   const tags=[...new Set(['direct'].concat(
     (window._outbounds||[]).map(o=>o.tag).filter(Boolean)))];
@@ -2887,12 +2887,12 @@ $('passForm').onsubmit=async e=>{ e.preventDefault();
     new_password:$('newPass').value}); toast('رمز تغییر کرد'); e.target.reset();
   }catch(err){ toast(err.message,true); } };
 (async()=>{ try{ const st=await api('/api/status');
-  if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('nexus_csrf',csrf); }
+  if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('tizropanel_csrf',csrf); }
   showApp(); }catch(e){ showLogin(); } })();
 </script>
 
 <script>
-// NexusPanel demo parity extras (original UI, mock only)
+// TizroPanel demo parity extras (original UI, mock only)
 (function(){
   const origShow=window.show;
   window.show=function(tab){
@@ -2936,9 +2936,9 @@ $('passForm').onsubmit=async e=>{ e.preventDefault();
     $('navRestart').textContent=lang==='en'?'Restart Xray':'ری‌استارت Xray';
     $('navLogout').textContent=lang==='en'?'Logout':'خروج';
     document.documentElement.lang=lang; document.documentElement.dir=lang==='en'?'ltr':'rtl';
-    $('langSelect').value=lang; localStorage.setItem('nexus_lang',lang);
+    $('langSelect').value=lang; localStorage.setItem('tizropanel_lang',lang);
     toast(lang==='en'?'Language: English (nav)':'زبان: فارسی'); };
-  if(localStorage.getItem('nexus_lang')==='en') setLang('en');
+  if(localStorage.getItem('tizropanel_lang')==='en') setLang('en');
   // Ctrl+K palette
   const cmds=[['داشبورد / Dashboard','dash'],['اینباندها (AmneziaWG/TUIC/MTProto)','inbounds'],['کاربران و HWID','clients'],
     ['کانفیگ Xray، خروجی WARP/Nord/PIA و Geo','xray'],['لاگ‌ها','logs'],['نودها و همگام‌سازی زنده','nodes'],['هاست‌ها و پل‌های CDN','hosts'],

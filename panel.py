@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-NexusPanel - standalone Xray panel (stdlib only, Python 3.8+).
+TizroPanel - standalone Xray panel (stdlib only, Python 3.8+).
 
 Environment:
-  NEXUS_HOST            bind host            (default 0.0.0.0)
-  NEXUS_PORT            bind port            (default 2087)
-  NEXUS_DATA_DIR        data directory       (default ./data)
-  NEXUS_XRAY_BIN        xray binary          (default xray)
-  NEXUS_XRAY_CONFIG     generated config     (default <data>/xray.json)
-  NEXUS_ADMIN_USER      initial admin user   (only used before admin exists)
-  NEXUS_ADMIN_PASSWORD  initial admin pass   (stored PBKDF2-hashed)
-  NEXUS_SECRET          session signing secret (optional; generated+persisted)
-  NEXUS_PUBLIC_HOST     public host for share links (optional)
-  NEXUS_API_TOKEN       bearer API token     (optional)
-  NEXUS_XRAY_SERVICE    systemd unit to restart (default xray;
+  TIZROPANEL_HOST            bind host            (default 0.0.0.0)
+  TIZROPANEL_PORT            bind port            (default 2087)
+  TIZROPANEL_DATA_DIR        data directory       (default ./data)
+  TIZROPANEL_XRAY_BIN        xray binary          (default xray)
+  TIZROPANEL_XRAY_CONFIG     generated config     (default <data>/xray.json)
+  TIZROPANEL_ADMIN_USER      initial admin user   (only used before admin exists)
+  TIZROPANEL_ADMIN_PASSWORD  initial admin pass   (stored PBKDF2-hashed)
+  TIZROPANEL_SECRET          session signing secret (optional; generated+persisted)
+  TIZROPANEL_PUBLIC_HOST     public host for share links (optional)
+  TIZROPANEL_API_TOKEN       bearer API token     (optional)
+  TIZROPANEL_XRAY_SERVICE    systemd unit to restart (default xray;
                          empty or "none" disables restart)
-  NEXUS_STATS_INTERVAL  traffic poll seconds (default 60, 0 disables)
-  NEXUS_BASE_PATH       secret panel path prefix (e.g. /my-panel)
-  NEXUS_SSL_CERT/KEY    serve panel over HTTPS directly
-  NEXUS_ACCESS_LOG      1 = log every HTTP request (default: errors only,
+  TIZROPANEL_STATS_INTERVAL  traffic poll seconds (default 60, 0 disables)
+  TIZROPANEL_BASE_PATH       secret panel path prefix (e.g. /my-panel)
+  TIZROPANEL_SSL_CERT/KEY    serve panel over HTTPS directly
+  TIZROPANEL_ACCESS_LOG      1 = log every HTTP request (default: errors only,
                          so journald is not flooded on small servers)
 
 CLI:
@@ -83,8 +83,8 @@ CLIENT_PROTOCOLS = ("vless", "vmess", "trojan", "shadowsocks",
                     "wireguard", "amneziawg", "tuic", "hysteria",
                     "hysteria2", "socks", "mixed", "http", "mtproto")
 SETTING_DEFAULTS = {
-    "panel_title": "NexusPanel", "page_size": "50", "theme": "dark",
-    "language": "fa", "sub_title": "NexusPanel",
+    "panel_title": "TizroPanel", "page_size": "50", "theme": "dark",
+    "language": "fa", "sub_title": "TizroPanel",
     "sub_update_interval": "12", "sub_support_url": "",
     "sub_announce": "", "sub_routing": "", "sub_enable": "1",
     "sub_show_info": "1", "traffic_reset_day": "0",
@@ -109,7 +109,7 @@ SETTING_DEFAULTS = {
     "geoip_url": "https://github.com/v2fly/geoip/releases/latest/download/geoip.dat",
     "geosite_url": "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat",
     "mtproto_adtag": "", "hwid_enabled": "1",
-    # Command-deck settings (original NexusPanel grouping/design).
+    # Command-deck settings (original TizroPanel grouping/design).
     "panel_listen_ip": "", "panel_listen_domain": "",
     "panel_listen_port": "", "panel_uri_path": "",
     "session_duration_minutes": "10080",
@@ -123,7 +123,7 @@ SETTING_DEFAULTS = {
     "ip_limit_allowlist": "",
     "notify_enabled": "1", "notify_events": "login,expiry,usage,disk,backup,certificate",
     "notify_parse_mode": "",
-    "discord_username": "NexusPanel", "discord_avatar_url": "",
+    "discord_username": "TizroPanel", "discord_avatar_url": "",
     "webhook_secret": "", "email_notify_enabled": "0",
     "smtp_host": "", "smtp_port": "587", "smtp_username": "",
     "smtp_password": "", "smtp_from": "", "smtp_to": "",
@@ -221,34 +221,34 @@ def verify_totp(secret, code, ts=None):
 class Config(object):
     def __init__(self, env=None):
         env = os.environ if env is None else env
-        self.host = env.get("NEXUS_HOST") or "0.0.0.0"
+        self.host = env.get("TIZROPANEL_HOST") or "0.0.0.0"
         try:
-            self.port = int(env.get("NEXUS_PORT") or 2087)
+            self.port = int(env.get("TIZROPANEL_PORT") or 2087)
         except ValueError:
             self.port = 2087
-        self.data_dir = env.get("NEXUS_DATA_DIR") or "./data"
-        self.xray_bin = env.get("NEXUS_XRAY_BIN") or "xray"
-        self.xray_config = env.get("NEXUS_XRAY_CONFIG") or os.path.join(
+        self.data_dir = env.get("TIZROPANEL_DATA_DIR") or "./data"
+        self.xray_bin = env.get("TIZROPANEL_XRAY_BIN") or "xray"
+        self.xray_config = env.get("TIZROPANEL_XRAY_CONFIG") or os.path.join(
             self.data_dir, "xray.json")
-        self.admin_user = env.get("NEXUS_ADMIN_USER") or ""
-        self.admin_password = env.get("NEXUS_ADMIN_PASSWORD") or ""
-        self.secret = env.get("NEXUS_SECRET") or ""
-        self.public_host = env.get("NEXUS_PUBLIC_HOST") or ""
-        self.api_token = env.get("NEXUS_API_TOKEN") or ""
-        svc = env.get("NEXUS_XRAY_SERVICE")
+        self.admin_user = env.get("TIZROPANEL_ADMIN_USER") or ""
+        self.admin_password = env.get("TIZROPANEL_ADMIN_PASSWORD") or ""
+        self.secret = env.get("TIZROPANEL_SECRET") or ""
+        self.public_host = env.get("TIZROPANEL_PUBLIC_HOST") or ""
+        self.api_token = env.get("TIZROPANEL_API_TOKEN") or ""
+        svc = env.get("TIZROPANEL_XRAY_SERVICE")
         self.xray_service = "xray" if svc is None else svc.strip()
-        base = (env.get("NEXUS_BASE_PATH") or "").strip().strip("/")
+        base = (env.get("TIZROPANEL_BASE_PATH") or "").strip().strip("/")
         self.base_path = ("/" + base) if base else ""
-        self.ssl_cert = env.get("NEXUS_SSL_CERT") or ""
-        self.ssl_key = env.get("NEXUS_SSL_KEY") or ""
-        self.listen_domain = (env.get("NEXUS_LISTEN_DOMAIN") or "").strip().lower()
+        self.ssl_cert = env.get("TIZROPANEL_SSL_CERT") or ""
+        self.ssl_key = env.get("TIZROPANEL_SSL_KEY") or ""
+        self.listen_domain = (env.get("TIZROPANEL_LISTEN_DOMAIN") or "").strip().lower()
         try:
-            self.stats_interval = int(env.get("NEXUS_STATS_INTERVAL")
-                                      if env.get("NEXUS_STATS_INTERVAL")
+            self.stats_interval = int(env.get("TIZROPANEL_STATS_INTERVAL")
+                                      if env.get("TIZROPANEL_STATS_INTERVAL")
                                       not in (None, "") else 60)
         except ValueError:
             self.stats_interval = 60
-        self.access_log = str(env.get("NEXUS_ACCESS_LOG") or "").strip(
+        self.access_log = str(env.get("TIZROPANEL_ACCESS_LOG") or "").strip(
         ).lower() in ("1", "true", "yes", "on")
 
     @property
@@ -634,7 +634,7 @@ class Panel(object):
         self._poll_thread = None
         # Short-lived settings cache: panel_settings()/get_setting() are
         # called on nearly every request and used to open a fresh SQLite
-        # connection each time. 2s TTL keeps external edits (the `nexus`
+        # connection each time. 2s TTL keeps external edits (the `tizropanel`
         # CLI writes the DB directly) visible almost immediately.
         self._settings_lock = threading.Lock()
         self._settings_cache = None
@@ -863,7 +863,7 @@ class Panel(object):
                     inbound_import TEXT NOT NULL DEFAULT 'all'
                 );
                 """)
-            # Additive migrations for databases created by older NexusPanel.
+            # Additive migrations for databases created by older TizroPanel.
             migrations = {
                 "inbounds": [
                     ("total_bytes", "INTEGER NOT NULL DEFAULT 0"),
@@ -1280,7 +1280,7 @@ class Panel(object):
                 conn.close()
         except Exception:
             pass
-        sys.stderr.write("NexusPanel %s: %s\n" % (level, message))
+        sys.stderr.write("TizroPanel %s: %s\n" % (level, message))
 
     def panel_logs(self, limit=200):
         conn = self.connect()
@@ -1319,12 +1319,12 @@ class Panel(object):
         webhook = self.get_setting("webhook_url")
         if webhook:
             try:
-                data = json.dumps({"source": "nexus", "text": text,
+                data = json.dumps({"source": "tizropanel", "text": text,
                                    "ts": int(time.time())}).encode()
                 headers = {"Content-Type": "application/json"}
                 secret = self.get_setting("webhook_secret")
                 if secret:
-                    headers["X-Nexus-Signature"] = hmac.new(
+                    headers["X-Tizro-Signature"] = hmac.new(
                         secret.encode(), data, hashlib.sha256).hexdigest()
                 req = urllib.request.Request(
                     webhook, data=data, headers=headers)
@@ -1354,7 +1354,7 @@ class Panel(object):
                 and settings.get("smtp_to"):
             try:
                 message = EmailMessage()
-                message["Subject"] = "NexusPanel notification"
+                message["Subject"] = "TizroPanel notification"
                 message["From"] = settings["smtp_from"]
                 message["To"] = settings["smtp_to"]
                 message.set_content(text)
@@ -1402,7 +1402,7 @@ class Panel(object):
         for name, url, version in endpoints:
             try:
                 req = urllib.request.Request(
-                    url, headers={"User-Agent": "NexusPanel"})
+                    url, headers={"User-Agent": "TizroPanel"})
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     value = resp.read(256).decode(
                         "utf-8", "replace").strip()
@@ -1502,7 +1502,7 @@ class Panel(object):
                 "port": parsed.port or (443 if parsed.scheme == "https"
                                         else 80),
                 "allow_private": 0})
-        headers = {"User-Agent": "NexusPanel",
+        headers = {"User-Agent": "TizroPanel",
                    "Accept": "application/json"}
         token = self.get_setting("external_traffic_token")
         if token:
@@ -1728,7 +1728,7 @@ class Panel(object):
                      [sys.executable, os.path.abspath(__file__)]
                      + sys.argv[1:])
         threading.Thread(target=_restart, daemon=True,
-                         name="nexus-restart").start()
+                         name="tizropanel-restart").start()
         return {"restarting": True,
                 "restart_required": self.panel_restart_required()}
 
@@ -3848,7 +3848,7 @@ class Panel(object):
     # ----- feature set: sidecars / hosts / hwid / fail2ban -------------
     def write_sidecar_configs(self):
         """AmneziaWG + TUIC v5 are not Xray-core protocols (other panels run
-        them in-process/sidecar). NexusPanel generates their native config
+        them in-process/sidecar). TizroPanel generates their native config
         files under <data>/sidecars and restarts their systemd units
         when present; without the binaries the files are still ready
         for awg-quick / tuic-server and Doctor reports it."""
@@ -3926,7 +3926,7 @@ class Panel(object):
             except OSError:
                 pass
             os.replace(tmp, path)
-            unit = "nexus-%s@%s" % (ib["protocol"], ib["tag"])
+            unit = "tizropanel-%s@%s" % (ib["protocol"], ib["tag"])
             restarted = False
             systemctl = shutil.which("systemctl")
             if binary and systemctl and self.config.restart_enabled:
@@ -4235,11 +4235,11 @@ class Panel(object):
 
     def fail2ban_ban(self, ip, client_name=""):
         """Write a fail2ban-readable log line and, when fail2ban-client
-        is present, ban immediately in the nexus jail."""
+        is present, ban immediately in the tizropanel jail."""
         result = {"ip": ip, "logged": False, "banned": False}
         try:
             os.makedirs(self.config.data_dir, exist_ok=True)
-            path = os.environ.get("NEXUS_FAIL2BAN_LOG") or \
+            path = os.environ.get("TIZROPANEL_FAIL2BAN_LOG") or \
                 os.path.join(self.config.data_dir, "fail2ban.log")
             with open(path, "a", encoding="utf-8") as fh:
                 fh.write("%s IP_LIMIT client=%s ip=%s\n" % (
@@ -4253,7 +4253,7 @@ class Panel(object):
         if client_bin:
             try:
                 proc = subprocess.run(
-                    [client_bin, "set", "nexus", "banip", ip],
+                    [client_bin, "set", "tizropanel", "banip", ip],
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     timeout=10)
                 result["banned"] = proc.returncode == 0
@@ -4266,16 +4266,16 @@ class Panel(object):
     def fail2ban_files(self):
         """Jail + filter text the installer/admin can drop into
         /etc/fail2ban (panel itself runs unprivileged)."""
-        log = os.environ.get("NEXUS_FAIL2BAN_LOG") or os.path.join(
+        log = os.environ.get("TIZROPANEL_FAIL2BAN_LOG") or os.path.join(
             os.path.abspath(self.config.data_dir), "fail2ban.log")
         return {
             "log_path": log,
             "filter": ("[Definition]\n"
                        "failregex = ^.*\\bIP_LIMIT\\b.*\\bip=<HOST>\\b.*$\n"
                        "ignoreregex =\n"),
-            "jail": ("[nexus]\n"
+            "jail": ("[tizropanel]\n"
                      "enabled = true\n"
-                     "filter = nexus\n"
+                     "filter = tizropanel\n"
                      "logpath = %s\n"
                      "maxretry = 1\n"
                      "findtime = 600\n"
@@ -4344,8 +4344,8 @@ class Panel(object):
         return self.apply_changes()
 
     # ----- routing: basic compass / custom rules / route test ----------
-    # Original NexusPanel flow: three tabs (basic, rules, test) compile
-    # into ordinary Xray routing rules tagged "nexus-*". Custom rules
+    # Original TizroPanel flow: three tabs (basic, rules, test) compile
+    # into ordinary Xray routing rules tagged "tizropanel-*". Custom rules
     # keep their place between the block rules and the direct/default
     # rules, and raw Routing JSON stays available for advanced users.
     ROUTING_BASIC_DEFAULTS = {
@@ -4495,24 +4495,24 @@ class Panel(object):
 
         pre, post = [], []
         if basic["block_bittorrent"]:
-            pre.append(rule("nexus-block-bittorrent", "block",
+            pre.append(rule("tizropanel-block-bittorrent", "block",
                             protocol=["bittorrent"]))
         if basic["block_ips"]:
-            pre.append(rule("nexus-block-ips", "block",
+            pre.append(rule("tizropanel-block-ips", "block",
                             ip=basic["block_ips"]))
         if basic["block_domains"]:
-            pre.append(rule("nexus-block-domains", "block",
+            pre.append(rule("tizropanel-block-domains", "block",
                             domain=basic["block_domains"]))
         if basic["direct_ips"]:
-            post.append(rule("nexus-direct-ips", "direct",
+            post.append(rule("tizropanel-direct-ips", "direct",
                              ip=basic["direct_ips"]))
         if basic["direct_domains"]:
-            post.append(rule("nexus-direct-domains", "direct",
+            post.append(rule("tizropanel-direct-domains", "direct",
                              domain=basic["direct_domains"]))
         if basic["ipv4_outbound"]:
-            post.append(rule("nexus-ipv4", basic["ipv4_outbound"],
+            post.append(rule("tizropanel-ipv4", basic["ipv4_outbound"],
                              ip=["0.0.0.0/0"]))
-        post.append(rule("nexus-default", basic["default_outbound"]))
+        post.append(rule("tizropanel-default", basic["default_outbound"]))
         return pre, post
 
     @staticmethod
@@ -4523,7 +4523,7 @@ class Panel(object):
         for entry in rules:
             if not isinstance(entry, dict):
                 continue
-            if _str(entry.get("ruleTag")).startswith("nexus-"):
+            if _str(entry.get("ruleTag")).startswith("tizropanel-"):
                 continue
             if entry.get("inboundTag") == ["api"] and \
                     entry.get("outboundTag") == "api":
@@ -4621,7 +4621,7 @@ class Panel(object):
         rule["type"] = "field"
         tag = _str(rule.get("ruleTag") or rule.get("tag"))
         if tag:
-            if tag.startswith("nexus-") or not re.fullmatch(
+            if tag.startswith("tizropanel-") or not re.fullmatch(
                     r"[A-Za-z0-9_.\-]{1,64}", tag):
                 raise ApiError(400, "bad rule tag: %s" % tag)
             rule["ruleTag"] = tag
@@ -4869,7 +4869,7 @@ class Panel(object):
         if self.get_setting("routing_basic_json") and tag in (
                 basic.get("default_outbound"),
                 basic.get("ipv4_outbound")):
-            used.append({"ruleTag": "nexus-basic"})
+            used.append({"ruleTag": "tizropanel-basic"})
         fallbacks = [b for b in balancers
                      if _str(b.get("tag")) != tag
                      and b.get("fallbackTag") == tag]
@@ -5436,7 +5436,7 @@ class Panel(object):
             os.makedirs(directory, exist_ok=True)
             path = os.path.join(directory, name)
             req = urllib.request.Request(
-                url, headers={"User-Agent": "NexusPanel"})
+                url, headers={"User-Agent": "TizroPanel"})
             with urllib.request.urlopen(req, timeout=60) as resp:
                 data = resp.read(64 * 1024 * 1024)
             if len(data) < 1024:
@@ -5510,7 +5510,7 @@ class Panel(object):
         error = ""
         try:
             req = urllib.request.Request(
-                url, headers={"User-Agent": "NexusPanel-health"})
+                url, headers={"User-Agent": "TizroPanel-health"})
             with opener.open(req, timeout=10) as resp:
                 ok = 200 <= resp.status < 400
                 resp.read(4096)
@@ -5529,7 +5529,7 @@ class Panel(object):
                                  str(int(time.time())))
                 self.set_setting("tunnel_health_fail_count", "0")
                 restarted = True
-                self.notify("NexusPanel tunnel health check failed %d "
+                self.notify("TizroPanel tunnel health check failed %d "
                             "times; Xray restarted." % failures)
         return {"enabled": True, "ok": ok, "error": error,
                 "failures": failures, "restarted": restarted,
@@ -5636,7 +5636,7 @@ class Panel(object):
         is_admin = from_id in admins or chat_id in admins
         cmd = text.split()[0].split("@")[0].lower()
         if cmd in ("/start", "/help"):
-            return ("NexusPanel bot\n/status وضعیت\n/inbounds اینباندها\n"
+            return ("TizroPanel bot\n/status وضعیت\n/inbounds اینباندها\n"
                     "/clients کاربران\n/online آنلاین‌ها\n"
                     "/traffic ترافیک\n/usage مصرف من\n"
                     "/backup بکاپ (مدیر)\n/restart ری‌استارت Xray (مدیر)")
@@ -5689,7 +5689,7 @@ class Panel(object):
             return "ری‌استارت انجام شد." if result["ok"] else \
                 "خطا: %s" % result["error"]
         if cmd == "/backup":
-            return "__NEXUS_BACKUP__"
+            return "__TIZROPANEL_BACKUP__"
         return "دستور ناشناخته. /help"
 
     def _tg_api(self, method, payload=None, timeout=35):
@@ -5726,14 +5726,14 @@ class Panel(object):
                                    .get("chat") or {}).get("id")
                         if not reply or not chat_id:
                             continue
-                        if reply == "__NEXUS_BACKUP__":
-                            boundary = "nexus-boundary"
+                        if reply == "__TIZROPANEL_BACKUP__":
+                            boundary = "tizropanel-boundary"
                             body = (
                                 "--%s\r\nContent-Disposition: form-data; "
                                 "name=\"chat_id\"\r\n\r\n%s\r\n"
                                 "--%s\r\nContent-Disposition: form-data; "
                                 "name=\"document\"; "
-                                "filename=\"nexus-backup.db\"\r\n"
+                                "filename=\"tizropanel-backup.db\"\r\n"
                                 "Content-Type: application/octet-stream"
                                 "\r\n\r\n" % (boundary, chat_id,
                                               boundary)).encode() + \
@@ -5755,7 +5755,7 @@ class Panel(object):
                     self._stop.wait(5)
 
         self._tg_thread = threading.Thread(
-            target=loop, daemon=True, name="nexus-tg-bot")
+            target=loop, daemon=True, name="tizropanel-tg-bot")
         self._tg_thread.start()
         return self._tg_thread
 
@@ -6002,7 +6002,7 @@ class Panel(object):
                 self.poll_once()
 
         self._poll_thread = threading.Thread(target=loop, daemon=True,
-                                             name="nexus-stats")
+                                             name="tizropanel-stats")
         self._poll_thread.start()
         return self._poll_thread
 
@@ -6077,7 +6077,7 @@ class Panel(object):
 
     def restore_db(self, raw):
         if not raw or not raw.startswith(b"SQLite format 3"):
-            raise ApiError(400, "not a valid NexusPanel database backup")
+            raise ApiError(400, "not a valid TizroPanel database backup")
         import tempfile
         fd, path = tempfile.mkstemp(suffix=".db")
         try:
@@ -6614,7 +6614,7 @@ class Panel(object):
         secret = totp_new_secret()
         self.set_setting("totp_pending_secret", secret)
         user = self.get_setting("admin_user", "admin")
-        uri = ("otpauth://totp/NexusPanel:%s?secret=%s&issuer=NexusPanel"
+        uri = ("otpauth://totp/TizroPanel:%s?secret=%s&issuer=TizroPanel"
                "&digits=6&period=30" % (quote(user), secret))
         return {"secret": secret, "uri": uri}
 
@@ -6685,7 +6685,7 @@ class Panel(object):
                         "اینباند %s کانفیگ سایدکار دارد ولی باینری "
                         "%s روی سرور نیست" % (ib["protocol"],
                                                binary_name),
-                        "از منوی nexus سایدکار را نصب کنید یا "
+                        "از منوی tizropanel سایدکار را نصب کنید یا "
                         "کانفیگ data/sidecars را دستی اجرا کنید")
         if settings.get("ip_limit_action") in ("fail2ban", "ban"):
             if shutil.which("fail2ban-client"):
@@ -7119,7 +7119,7 @@ class Panel(object):
         except OSError:
             return out
         for name in names:
-            if not (name.startswith("nexus-") and name.endswith(".db")):
+            if not (name.startswith("tizropanel-") and name.endswith(".db")):
                 continue
             full = os.path.join(self.backup_dir(), name)
             try:
@@ -7133,7 +7133,7 @@ class Panel(object):
 
     def backup_file_path(self, name):
         base = os.path.basename(str(name or ""))
-        if base != name or not re.match(r"^nexus-[A-Za-z0-9_.\-]+\.db$",
+        if base != name or not re.match(r"^tizropanel-[A-Za-z0-9_.\-]+\.db$",
                                         base):
             raise ApiError(400, "invalid backup name")
         path = os.path.join(self.backup_dir(), base)
@@ -7218,8 +7218,8 @@ class Panel(object):
             if data is None:
                 with open(self.backup_file_path(name), "rb") as fh:
                     data = fh.read()
-            boundary = "nexus-boundary-" + secrets.token_hex(8)
-            caption = "بکاپ خودکار نکسوس‌پنل: %s" % name
+            boundary = "tizropanel-boundary-" + secrets.token_hex(8)
+            caption = "بکاپ خودکار تیزرو‌پنل: %s" % name
             body = (
                 "--%s\r\nContent-Disposition: form-data; "
                 "name=\"chat_id\"\r\n\r\n%s\r\n"
@@ -7258,10 +7258,10 @@ class Panel(object):
         if force_backup or (hours > 0 and now - last >= hours * 3600):
             stamp = time.strftime("%Y%m%d-%H%M%S",
                                   time.localtime(now))
-            name = "nexus-%s.db" % stamp
+            name = "tizropanel-%s.db" % stamp
             path = os.path.join(self.backup_dir(), name)
             if os.path.exists(path):
-                name = "nexus-%s-%d.db" % (stamp, now)
+                name = "tizropanel-%s-%d.db" % (stamp, now)
                 path = os.path.join(self.backup_dir(), name)
             with open(path, "wb") as fh:
                 fh.write(self.backup_bytes())
@@ -7301,7 +7301,7 @@ class Panel(object):
             or self.get_setting("discord_webhook")
             or self.get_setting("webhook_url"))
         if fresh and channels:
-            text = "NexusPanel alert:\n" + "\n".join(
+            text = "TizroPanel alert:\n" + "\n".join(
                 "- %s: %s" % (a["client_name"] or "سیستم", a["text"])
                 for a in fresh)
             event = "expiry" if any(a["type"] == "expiry"
@@ -7857,9 +7857,9 @@ INDEX_HTML = r"""
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نکسوس‌پنل | NexusPanel</title>
-<link rel="manifest" href="__NEXUS_BASE__/manifest.webmanifest">
-<link rel="icon" href="__NEXUS_BASE__/icon.svg" type="image/svg+xml">
+<title>تیزرو‌پنل | TizroPanel</title>
+<link rel="manifest" href="__TIZROPANEL_BASE__/manifest.webmanifest">
+<link rel="icon" href="__TIZROPANEL_BASE__/icon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#1d1226">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8005,8 +8005,8 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 </head>
 <body>
 <div id="login" class="card hidden">
-  <div class="logo" style="font-size:32px;justify-content:center">نکسوس‌پنل</div>
-  <p class="muted">به نکسوس خوش آمدید — ورود به مرکز فرمان</p>
+  <div class="logo" style="font-size:32px;justify-content:center">تیزرو‌پنل</div>
+  <p class="muted">به تیزرو خوش آمدید — ورود به مرکز فرمان</p>
   <form id="loginForm">
     <label>نام کاربری</label><input id="liUser" autocomplete="username" required>
     <div style="height:10px"></div>
@@ -8020,7 +8020,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 
 <div id="app" class="hidden">
 <header>
-  <div class="logo">نکسوس‌پنل <small>NexusPanel</small></div><span class="muted" id="panelTitle">مرکز فرمان شبکه</span>
+  <div class="logo">تیزرو‌پنل <small>TizroPanel</small></div><span class="muted" id="panelTitle">مرکز فرمان شبکه</span>
   <button id="menuBtn" onclick="toggleMenu()" aria-expanded="false" aria-controls="mainNav">☰ منو</button>
   <button id="alertBell" onclick="openAlerts()" aria-label="هشدارها">🔔<span id="alertCount" class="hidden">0</span></button>
   <nav id="mainNav">
@@ -8041,7 +8041,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
   </nav>
 </header>
 <main>
-<section id="tab-dash"><p class="hero"><b>رصدخانه نکسوس</b><br>همه گذرگاه‌ها، کاربران و ترافیک شبکه‌تان در یک نگاه.</p>
+<section id="tab-dash"><p class="hero"><b>رصدخانه تیزرو</b><br>همه گذرگاه‌ها، کاربران و ترافیک شبکه‌تان در یک نگاه.</p>
   <div class="card"><div class="row"><input id="searchBox" placeholder="جستجو در اینباندها و کاربران…" style="flex:1">
   <button onclick="doSearch()">جستجو</button></div><div id="searchResult"></div></div>
   <div class="grid" id="stats"></div>
@@ -8077,7 +8077,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
         <div><label>حجم کل (GB، ۰=نامحدود)</label><input id="ibGb" type="number" step="0.1" min="0" value="0"></div>
         <div><label>انقضا (روز، ۰=نامحدود)</label><input id="ibDays" type="number" min="0" value="0"></div>
         <div><label>ریست ترافیک (روز ماه، ۰=خاموش)</label><input id="ibResetDay" type="number" min="0" max="31" value="0"></div>
-        <p class="muted wide">قدم‌به‌قدم جلو بروید: پایه ← پروتکل ← انتقال ← امنیت ← اسنیفینگ ← پیشرفته؛ در پایان ذخیره کنید. ظاهر و نام‌ها مال نکسوس‌پنل است.</p>
+        <p class="muted wide">قدم‌به‌قدم جلو بروید: پایه ← پروتکل ← انتقال ← امنیت ← اسنیفینگ ← پیشرفته؛ در پایان ذخیره کنید. ظاهر و نام‌ها مال تیزرو‌پنل است.</p>
       </div></div>
 
       <div class="ibPane hidden" data-ibpane="protocol"><div class="form">
@@ -8354,7 +8354,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-xray" class="hidden">
   <div class="card">
     <div class="nodeHero">
-      <div><h2>🚀 خروجی‌های نکسوس</h2>
+      <div><h2>🚀 خروجی‌های تیزرو</h2>
       <p class="muted">مسیر خروج ترافیک را بسازید؛ هر خروجی با Tag خودش در مسیریابی و Balancer صدا زده می‌شود. هر تغییری با ذخیره روی کانفیگ Xray اعمال می‌شود.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
@@ -8463,7 +8463,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     <div class="row"><button type="button" onclick="saveOutbounds()">ذخیره همه خروجی‌ها</button></div></details>
   </div>
   <div class="card"><h2>خروجی‌های ساخته‌شده</h2><div id="outboundList" class="nodeCards"></div></div>
-  <div class="card"><h2>🧭 قطب‌نمای نکسوس (مسیریابی)</h2>
+  <div class="card"><h2>🧭 قطب‌نمای تیزرو (مسیریابی)</h2>
     <p class="muted">ترتیب اجرا: سپر مسدودسازی ← قوانین شما ← مسیر مستقیم ← IPv4 ← خروجی پیش‌فرض. هر تغییر با ذخیره روی کانفیگ Xray اعمال می‌شود؛ برای اعمال نهایی هسته را ری‌استارت کنید.</p>
     <div class="hostTabs" role="tablist" aria-label="بخش‌های مسیریابی">
       <button type="button" id="routeTabBasic" class="active" onclick="routeTab('basic')">🛰 مسیریابی پایه</button>
@@ -8589,8 +8589,8 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-nodes" class="hidden">
   <div class="card">
     <div class="nodeHero">
-      <div><h2>🌐 گره‌های نکسوس</h2>
-      <p class="muted">سرورهای دیگر نکسوس‌پنل را به این مرکز وصل کنید؛ هر گره نکسوس خودش را دارد و از همین‌جا پایش می‌شود.</p></div>
+      <div><h2>🌐 گره‌های تیزرو</h2>
+      <p class="muted">سرورهای دیگر تیزرو‌پنل را به این مرکز وصل کنید؛ هر گره تیزرو خودش را دارد و از همین‌جا پایش می‌شود.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
     <div class="nodeStats" id="nodeStats"></div>
@@ -8617,7 +8617,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
         </div></div>
       </div>
       <div class="row" style="margin-top:16px">
-        <button class="primary" id="nodeSaveBtn">افزودن گره به نکسوس</button>
+        <button class="primary" id="nodeSaveBtn">افزودن گره به تیزرو</button>
         <button type="button" onclick="testNodeForm()">📡 آزمون اتصال</button>
         <button type="button" class="hidden" id="nodeCancelBtn" onclick="resetNodeForm()">لغو ویرایش</button>
         <span id="nodeTestResult" class="muted"></span>
@@ -8636,7 +8636,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-hosts" class="hidden">
   <div class="card">
     <div class="nodeHero">
-      <div><h2>🏠 پل‌های اتصال نکسوس</h2>
+      <div><h2>🏠 پل‌های اتصال تیزرو</h2>
       <p class="muted">برای یک یا چند اینباند، نشانی جایگزین CDN یا دامنه دیگر بسازید؛ هر پل در اشتراک کاربر به‌صورت کانفیگ جدا می‌آید.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
@@ -8749,7 +8749,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
     </div>
   </div>
   <div class="card"><h2>ورودی/خروجی CSV کاربران</h2>
-    <div class="row"><a class="btn" href="__NEXUS_BASE__/api/clients/export.csv">دانلود CSV کاربران</a></div>
+    <div class="row"><a class="btn" href="__TIZROPANEL_BASE__/api/clients/export.csv">دانلود CSV کاربران</a></div>
     <label style="margin-top:12px">متن CSV برای ورود (ستون‌ها: name,inbound_id,quota_gb,days,limit_ip,flow,comment,sub_id)</label>
     <textarea id="csvText" placeholder="name,inbound_id,quota_gb,days&#10;alice,1,50,30"></textarea>
     <div class="form" style="margin-top:10px">
@@ -8771,7 +8771,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 <section id="tab-settings" class="hidden">
   <div class="card cmdDeck">
     <div class="nodeHero">
-      <div><h2>🎛 مرکز فرمان نکسوس</h2>
+      <div><h2>🎛 مرکز فرمان تیزرو</h2>
       <p class="muted">تنظیمات پنل در بخش‌های جدا: عمومی، اعلان، گواهی، ترافیک خارجی، زمان و LDAP. تغییر نشانی/پورت/مسیر/گواهی بعد از ری‌استارت پنل اعمال می‌شود.</p></div>
       <div class="nodeOrbit" aria-hidden="true"></div>
     </div>
@@ -8913,9 +8913,9 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 
     <div data-cmdpane="datetime" class="cmdPane hidden">
       <div class="nodeGroups">
-        <div class="nodeGroup"><h3>🕒 منطقه زمانی نکسوس</h3><div class="form">
-          <div><label>Timezone</label><input data-setting="panel_timezone" class="ltr" list="nexusTimezones" placeholder="Asia/Tehran">
-            <datalist id="nexusTimezones"><option value="Asia/Tehran"></option><option value="UTC"></option><option value="Europe/Berlin"></option><option value="Europe/London"></option><option value="Asia/Dubai"></option><option value="Asia/Istanbul"></option><option value="Europe/Moscow"></option><option value="America/New_York"></option><option value="America/Los_Angeles"></option></datalist></div>
+        <div class="nodeGroup"><h3>🕒 منطقه زمانی تیزرو</h3><div class="form">
+          <div><label>Timezone</label><input data-setting="panel_timezone" class="ltr" list="tizropanelTimezones" placeholder="Asia/Tehran">
+            <datalist id="tizropanelTimezones"><option value="Asia/Tehran"></option><option value="UTC"></option><option value="Europe/Berlin"></option><option value="Europe/London"></option><option value="Asia/Dubai"></option><option value="Asia/Istanbul"></option><option value="Europe/Moscow"></option><option value="America/New_York"></option><option value="America/Los_Angeles"></option></datalist></div>
           <div><label>NTP Server</label><input data-setting="ntp_server" class="ltr"></div>
           <div class="wide muted">زمان فعلی پنل: <b id="panelCurrentTime">…</b></div>
           <div class="wide muted">این منطقه زمانی برای نام بکاپ و نمایش زمان پنل استفاده می‌شود؛ ساعت سیستم‌عامل سرور تغییر نمی‌کند.</div>
@@ -8974,7 +8974,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
   </div>
   <div class="card"><h2>بکاپ، بازیابی، خروجی/ورودی</h2>
     <div class="row">
-      <a class="btn" href="__NEXUS_BASE__/api/backup">دانلود بکاپ دیتابیس</a>
+      <a class="btn" href="__TIZROPANEL_BASE__/api/backup">دانلود بکاپ دیتابیس</a>
       <button onclick="exportJson()">خروجی JSON</button>
       <label class="btn">بازیابی دیتابیس<input type="file" id="restoreFile" class="hidden" onchange="restoreDb(this)"></label>
       <label class="btn">ورودی JSON<input type="file" id="importFile" class="hidden" onchange="importJson(this)"></label>
@@ -9036,7 +9036,7 @@ nav#mainNav{grid-template-columns:1fr 1fr;padding:10px}nav#mainNav button{paddin
 </div></div>
 <div id="toast"></div>
 <script>
-let csrf = sessionStorage.getItem('nexus_csrf') || '';
+let csrf = sessionStorage.getItem('tizropanel_csrf') || '';
 let inbounds = [], clients = [], groups = [], nodes = [], hosts = [], settings = {};
 let expandedIb = null;
 const $ = id => document.getElementById(id);
@@ -9050,7 +9050,7 @@ function fmtBytes(n){ if(!n) return '۰'; const u=['B','KB','MB','GB','TB'];
 async function api(path, method, body){
   const opt={method:method||'GET',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf}};
   if(body!==undefined) opt.body=JSON.stringify(body);
-  const r=await fetch((path.indexOf('/api/')===0?'__NEXUS_BASE__':'')+path,opt); let data={};
+  const r=await fetch((path.indexOf('/api/')===0?'__TIZROPANEL_BASE__':'')+path,opt); let data={};
   try{ data=await r.json(); }catch(e){}
   if(r.status===401){ showLogin(); throw new Error('نشست منقضی شده؛ دوباره وارد شوید'); }
   if(!r.ok||data.success===false) throw new Error(data.error||('خطا '+r.status));
@@ -9107,20 +9107,20 @@ function show(tab){ closeMenu(); ['dash','inbounds','clients','xray','logs','nod
   if(tab==='xray') loadXrayTab(); if(tab==='logs') loadLogs();
   if(tab==='advanced') loadAdvanced(); if(tab==='api') loadApiDocs(); }
 function toggleTheme(){ document.body.classList.toggle('light');
-  localStorage.setItem('nexus_theme',document.body.classList.contains('light')?'light':'dark'); }
-if(localStorage.getItem('nexus_theme')==='light') document.body.classList.add('light');
+  localStorage.setItem('tizropanel_theme',document.body.classList.contains('light')?'light':'dark'); }
+if(localStorage.getItem('tizropanel_theme')==='light') document.body.classList.add('light');
 $('loginForm').onsubmit=async e=>{ e.preventDefault();
-  try{ const r=await fetch('__NEXUS_BASE__/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+  try{ const r=await fetch('__TIZROPANEL_BASE__/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({username:$('liUser').value,password:$('liPass').value,totp:$('liTotp').value})});
     const d=await r.json(); if(!r.ok) throw new Error(d.error||'ورود ناموفق');
-    csrf=d.data.csrf_token; sessionStorage.setItem('nexus_csrf',csrf); showApp();
+    csrf=d.data.csrf_token; sessionStorage.setItem('tizropanel_csrf',csrf); showApp();
   }catch(err){ toast(err.message,true); } };
 async function logout(){ try{ await api('/api/logout','POST',{}); }catch(e){}
-  csrf=''; sessionStorage.removeItem('nexus_csrf'); showLogin(); }
+  csrf=''; sessionStorage.removeItem('tizropanel_csrf'); showLogin(); }
 async function refresh(){
   try{
     const st=await api('/api/status');
-    if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('nexus_csrf',csrf); }
+    if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('tizropanel_csrf',csrf); }
     inbounds=await api('/api/inbounds'); clients=await api('/api/clients');
     groups=await api('/api/groups'); nodes=await api('/api/nodes'); hosts=await api('/api/hosts'); try{window._outbounds=await api('/api/server/outbounds');}catch(e){window._outbounds=[];}
     settings=await api('/api/settings');
@@ -9425,7 +9425,7 @@ async function copyText(text){ try{ await navigator.clipboard.writeText(text);
   toast('کپی شد'); }catch(e){ prompt('لینک:',text); } }
 function showQr(text,title){ if(!text){toast('لینکی وجود ندارد',true);return;}
   $('qrTitle').textContent=title;$('qrText').textContent=text;
-  $('qrImg').src='__NEXUS_BASE__/api/qr?text='+encodeURIComponent(text);
+  $('qrImg').src='__TIZROPANEL_BASE__/api/qr?text='+encodeURIComponent(text);
   $('qrModal').classList.remove('hidden'); }
 function syncClExpiry(){ const on=$('clStartFirst')&&$('clStartFirst').checked;
   $('clDaysWrap').classList.toggle('hidden',!on);
@@ -9562,7 +9562,7 @@ function nodePayload(){ return {name:$('nodeName').value,remark:$('nodeRemark').
   inbound_import:$('nodeInboundImport').value}; }
 function resetNodeForm(){ $('nodeForm').reset(); $('nodeId').value='';
   $('nodePort').value=2087; $('nodeBasePath').value='/'; $('nodeEnable').checked=true;
-  $('nodeSaveBtn').textContent='افزودن گره به نکسوس';
+  $('nodeSaveBtn').textContent='افزودن گره به تیزرو';
   $('nodeCancelBtn').classList.add('hidden'); $('nodeTestResult').textContent=''; }
 function toggleNodeToken(){ const i=$('nodeToken');
   i.type=i.type==='password'?'text':'password'; }
@@ -9575,7 +9575,7 @@ $('nodeForm').onsubmit=async e=>{ e.preventDefault();
   const id=$('nodeId').value, payload=nodePayload();
   try{ const saved=await api(id?'/api/nodes/'+id:'/api/nodes',
       id?'PUT':'POST',payload);
-    toast(id?'گره به‌روز شد':'گره به نکسوس اضافه شد');
+    toast(id?'گره به‌روز شد':'گره به تیزرو اضافه شد');
     if(payload.inbound_import==='all'&&saved&&saved.id){
       try{ const pulled=await api('/api/nodes/'+saved.id+'/pull-inbounds','POST',{});
         if(pulled.imported&&pulled.imported.length)
@@ -9633,7 +9633,7 @@ function renderNodes(){
     '<button class="small" onclick="editNode('+n.id+')">ویرایش</button>'+
     (n.inbound_import==='none'?'':'<button class="small" onclick="pullNode('+n.id+')">دریافت اینباندها</button>')+
     '<button class="small danger" onclick="delNode('+n.id+')">حذف</button></div></article>';
-  }).join(''):'<p class="muted">هنوز گرهی به نکسوس وصل نشده است.</p>';
+  }).join(''):'<p class="muted">هنوز گرهی به تیزرو وصل نشده است.</p>';
   const sel=$('nodeOutbound'), current=sel.value||'direct';
   const tags=[...new Set(['direct'].concat(
     (window._outbounds||[]).map(o=>o.tag).filter(Boolean)))];
@@ -10281,7 +10281,7 @@ async function loadBackups(){
     $('backupList').innerHTML=backups.length?backups.map(b=>
       '<div class="row"><span class="ltr">'+esc(b.name)+'</span><span class="muted">'+
       fmtBytes(b.size)+' — '+new Date(b.ts*1000).toLocaleString('fa-IR')+
-      '</span><a class="btn small" href="__NEXUS_BASE__/api/server/backups/'+encodeURIComponent(b.name)+
+      '</span><a class="btn small" href="__TIZROPANEL_BASE__/api/server/backups/'+encodeURIComponent(b.name)+
       '">دانلود</a><button class="small danger" onclick="delBackup(\''+b.name+
       '\')">حذف</button></div>').join(''):'<span class="muted">بکاپ خودکاری نیست</span>';
   }catch(e){ toast(e.message,true); } }
@@ -10348,7 +10348,7 @@ $('passForm').onsubmit=async e=>{ e.preventDefault();
   try{ await api('/api/settings','PUT',{current_password:$('curPass').value,
     new_password:$('newPass').value}); toast('رمز تغییر کرد'); e.target.reset();
   }catch(err){ toast(err.message,true); } };
-const BASE='__NEXUS_BASE__';
+const BASE='__TIZROPANEL_BASE__';
 async function loadApiDocs(){ try{ const rows=await api('/api/docs');
   $('apiDocs').innerHTML='<table><tr><th>Method</th><th>Path</th></tr>'+rows.map(r=>'<tr><td class="ltr">'+esc(r.method)+'</td><td class="ltr"><code>'+esc(r.path)+'</code></td></tr>').join('')+'</table>';
 }catch(e){ toast(e.message,true); } }
@@ -10385,13 +10385,13 @@ function applyLang(lang){ document.documentElement.lang=lang;
     if(!b.dataset.fa) b.dataset.fa=b.textContent;
     b.textContent=lang==='en'?(I18N[b.dataset.tab]||b.dataset.fa):b.dataset.fa; });
   $('langBtn').textContent=lang==='en'?'فا':'EN';
-  localStorage.setItem('nexus_lang',lang); }
-function toggleLang(){ applyLang(localStorage.getItem('nexus_lang')==='en'?'fa':'en'); }
-applyLang(localStorage.getItem('nexus_lang')||'fa');
+  localStorage.setItem('tizropanel_lang',lang); }
+function toggleLang(){ applyLang(localStorage.getItem('tizropanel_lang')==='en'?'fa':'en'); }
+applyLang(localStorage.getItem('tizropanel_lang')||'fa');
 if('serviceWorker' in navigator){ navigator.serviceWorker.register(BASE+'/sw.js').catch(()=>{}); }
 
 (async()=>{ try{ const st=await api('/api/status');
-  if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('nexus_csrf',csrf); }
+  if(st.csrf_token){ csrf=st.csrf_token; sessionStorage.setItem('tizropanel_csrf',csrf); }
   showApp(); }catch(e){ showLogin(); } })();
 </script>
 </body>
@@ -10410,7 +10410,7 @@ def make_handler(panel):
     def index_payload():
         if "body" not in _index_cache:
             body = INDEX_HTML.replace(
-                "__NEXUS_BASE__", panel.config.base_path).encode("utf-8")
+                "__TIZROPANEL_BASE__", panel.config.base_path).encode("utf-8")
             _index_cache["body"] = body
             _index_cache["gzip"] = gzip.compress(
                 body, compresslevel=6, mtime=0)
@@ -10420,7 +10420,7 @@ def make_handler(panel):
                 _index_cache["etag"])
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "NexusPanel/1.0"
+        server_version = "TizroPanel/1.0"
         protocol_version = "HTTP/1.1"
         # Free threads stuck on slow/idle clients instead of letting
         # them pile up on a small server.
@@ -10437,7 +10437,7 @@ def make_handler(panel):
         def log_message(self, fmt, *args):
             # Successful requests are already in the panel audit log;
             # writing every one to stderr floods journald on Ubuntu.
-            # Errors always log; NEXUS_ACCESS_LOG=1 restores full logs.
+            # Errors always log; TIZROPANEL_ACCESS_LOG=1 restores full logs.
             status = getattr(self, "_status", 0) or 0
             if not panel.config.access_log and 200 <= status < 400:
                 return
@@ -10698,7 +10698,7 @@ def make_handler(panel):
             except BrokenPipeError:
                 pass
             except Exception as exc:  # never leak a stack trace
-                sys.stderr.write("NexusPanel error: %r\n" % (exc,))
+                sys.stderr.write("TizroPanel error: %r\n" % (exc,))
                 try:
                     self._error(500, "internal error")
                 except Exception:
@@ -10720,7 +10720,7 @@ def make_handler(panel):
             if path == "/manifest.webmanifest" and method == "GET":
                 base = panel.config.base_path
                 return self._send(200, json.dumps({
-                    "name": "NexusPanel", "short_name": "NexusPanel",
+                    "name": "TizroPanel", "short_name": "TizroPanel",
                     "start_url": base + "/", "scope": base + "/",
                     "display": "standalone",
                     "background_color": "#1d1226",
@@ -10783,7 +10783,7 @@ def make_handler(panel):
                 return self._send(
                     200, panel.backup_bytes(), "application/octet-stream",
                     {"Content-Disposition":
-                     'attachment; filename="nexus-backup.db"'})
+                     'attachment; filename="tizropanel-backup.db"'})
             if path == "/api/restart-xray" and method == "POST":
                 self._body()
                 return self._ok(panel.apply_changes())
@@ -10899,7 +10899,7 @@ def make_handler(panel):
                     # Raw JSON replaces the compiled basic rules; do not
                     # keep a stale basic form claiming they still apply.
                     if not any(isinstance(r, dict) and _str(
-                            r.get("ruleTag")).startswith("nexus-")
+                            r.get("ruleTag")).startswith("tizropanel-")
                             for r in routing.get("rules") or []):
                         panel.set_setting("routing_basic_json", "")
                     return self._ok({"saved": True,
@@ -10909,7 +10909,7 @@ def make_handler(panel):
                 return self._send(
                     200, panel.backup_bytes(), "application/octet-stream",
                     {"Content-Disposition":
-                     'attachment; filename="nexus-backup.db"'})
+                     'attachment; filename="tizropanel-backup.db"'})
             if path == "/api/server/restore" and method == "POST":
                 body = self._body()
                 raw = base64.b64decode(body.get("db_base64") or "")
@@ -10923,7 +10923,7 @@ def make_handler(panel):
             if path == "/api/server/notify-test" and method == "POST":
                 self._body()
                 return self._ok(panel.notify(
-                    "NexusPanel test notification / پیام تست پنل",
+                    "TizroPanel test notification / پیام تست پنل",
                     event="test"))
             if path == "/api/server/generate-reality" and \
                     method in ("GET", "POST"):
@@ -11095,7 +11095,7 @@ def make_handler(panel):
                     200, panel.export_clients_csv(),
                     "text/csv; charset=utf-8",
                     {"Content-Disposition":
-                     'attachment; filename="nexus-clients.csv"'})
+                     'attachment; filename="tizropanel-clients.csv"'})
             if path == "/api/clients/import-csv" and method == "POST":
                 body = self._body()
                 created, errors = panel.import_clients_csv(
@@ -11489,7 +11489,7 @@ def make_handler(panel):
             panel.record_sub_access(
                 sub_id, self._client_ip(),
                 self.headers.get("User-Agent") or "", fmt or "base64")
-            title = settings.get("sub_title") or "NexusPanel"
+            title = settings.get("sub_title") or "TizroPanel"
             if any(ord(c) > 127 for c in title):
                 title = "base64:" + base64.b64encode(
                     title.encode("utf-8")).decode("ascii")
@@ -11544,7 +11544,7 @@ def make_handler(panel):
                     return self._send(404, "no clash proxies\n",
                                       "text/plain; charset=utf-8")
                 headers["Content-Disposition"] = \
-                    'attachment; filename="nexus.yaml"'
+                    'attachment; filename="tizropanel.yaml"'
                 return self._send(200, text,
                                   "text/yaml; charset=utf-8", headers)
             if fmt == "html":
@@ -11553,7 +11553,7 @@ def make_handler(panel):
                     page = template
                     for key, value in (
                             ("{{title}}", _html_escape(
-                                settings.get("sub_title") or "NexusPanel")),
+                                settings.get("sub_title") or "TizroPanel")),
                             ("{{used}}", str(info["upload"]
                                              + info["download"])),
                             ("{{total}}", str(info["total"])),
@@ -11577,9 +11577,9 @@ def make_handler(panel):
                         "<h1>%s</h1><p>مصرف: %d / %d بایت</p><ul>%s</ul>"
                         "</body></html>" % (
                             _html_escape(settings.get("sub_title")
-                                         or "NexusPanel"),
+                                         or "TizroPanel"),
                             _html_escape(settings.get("sub_title")
-                                         or "NexusPanel"),
+                                         or "TizroPanel"),
                             info["upload"] + info["download"],
                             info["total"], rows))
                 return self._send(200, page,
@@ -11606,11 +11606,11 @@ def serve(config):
     panel.apply_saved_panel_config()
     created = panel.ensure_admin()
     if created:
-        print("NexusPanel: created initial admin %r with password %r "
+        print("TizroPanel: created initial admin %r with password %r "
               "(change it in Settings)" % created, flush=True)
     result = panel.apply_changes()  # sync config + restart xray if configured
     if result["error"]:
-        print("NexusPanel: xray config warning: %s" % result["error"],
+        print("TizroPanel: xray config warning: %s" % result["error"],
               flush=True)
     panel.start_polling()
     panel.start_telegram_bot()
@@ -11627,7 +11627,7 @@ def serve(config):
         server.socket = context.wrap_socket(server.socket,
                                             server_side=True)
         scheme = "https"
-    print("NexusPanel listening on %s://%s:%d%s (data: %s, config: %s)"
+    print("TizroPanel listening on %s://%s:%d%s (data: %s, config: %s)"
           % (scheme, config.host, config.port, config.base_path,
              config.data_dir, config.xray_config), flush=True)
     try:
@@ -11642,7 +11642,7 @@ def serve(config):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="panel.py",
-                                     description="NexusPanel - Xray panel")
+                                     description="TizroPanel - Xray panel")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("serve", help="run the web panel")
     p_init = sub.add_parser("init-admin", help="create/reset admin")
