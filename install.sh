@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MadarPanel — installer / manager
+# NexusPanel — installer / manager
 # پنل مدیریت Xray (کد اختصاصی همین پروژه) — نصب، به‌روزرسانی و مدیریت.
 # سیستم‌عامل‌ها (مدیر بسته به‌صورت خودکار تشخیص داده می‌شود):
 #   Ubuntu/Debian (apt) · Fedora (dnf) · CentOS/RHEL/AlmaLinux/Rocky
@@ -9,24 +9,24 @@
 #
 #   sudo bash install.sh            → منوی تعاملی
 #   sudo bash install.sh install    → نصب مستقیم
-#   madar                          → منوی مدیریت (بعد از نصب)
+#   nexus                          → منوی مدیریت (بعد از نصب)
 #
 # تنظیمات غیرتعاملی با متغیر محیطی:
-#   MADAR_PORT, MADAR_ADMIN_USER, MADAR_ADMIN_PASSWORD,
-#   MADAR_RANDOM_CREDENTIALS=1 (نام کاربری و رمز تصادفی)،
-#   MADAR_BASE_PATH=/secret یا =random یا MADAR_RANDOM_BASE_PATH=1،
-#   MADAR_PUBLIC_HOST, MADAR_REPO, MADAR_DEV_BRANCH=dev,
-#   MADAR_ASSUME_YES=1,
-#   MADAR_XRAY_VERSION=vX.Y.Z (خالی = آخرین)، MADAR_XRAY_SHA256،
-#   MADAR_SSL_DOMAIN + MADAR_SSL_EMAIL (certbot) یا
-#   MADAR_SSL_SELF_SIGNED=1 یا MADAR_SSL_CERT + MADAR_SSL_KEY،
-#   MADAR_CLOUDFLARE_API_TOKEN (گواهی DNS کلودفلر)،
-#   MADAR_FAIL2BAN=1، MADAR_INSTALL_TUIC=1، MADAR_INSTALL_AMNEZIAWG=1
-#   (یا MADAR_SIDECARS=tuic,amneziawg)
-# نتیجه نصب در /opt/madar/install-result.env ذخیره می‌شود (chmod 600).
+#   NEXUS_PORT, NEXUS_ADMIN_USER, NEXUS_ADMIN_PASSWORD,
+#   NEXUS_RANDOM_CREDENTIALS=1 (نام کاربری و رمز تصادفی)،
+#   NEXUS_BASE_PATH=/secret یا =random یا NEXUS_RANDOM_BASE_PATH=1،
+#   NEXUS_PUBLIC_HOST, NEXUS_REPO, NEXUS_DEV_BRANCH=dev,
+#   NEXUS_ASSUME_YES=1,
+#   NEXUS_XRAY_VERSION=vX.Y.Z (خالی = آخرین)، NEXUS_XRAY_SHA256،
+#   NEXUS_SSL_DOMAIN + NEXUS_SSL_EMAIL (certbot) یا
+#   NEXUS_SSL_SELF_SIGNED=1 یا NEXUS_SSL_CERT + NEXUS_SSL_KEY،
+#   NEXUS_CLOUDFLARE_API_TOKEN (گواهی DNS کلودفلر)،
+#   NEXUS_FAIL2BAN=1، NEXUS_INSTALL_TUIC=1، NEXUS_INSTALL_AMNEZIAWG=1
+#   (یا NEXUS_SIDECARS=tuic,amneziawg)
+# نتیجه نصب در /opt/nexus/install-result.env ذخیره می‌شود (chmod 600).
 set -euo pipefail
 
-INSTALL_DIR="/opt/madar"
+INSTALL_DIR="/opt/nexus"
 DATA_DIR="$INSTALL_DIR/data"
 ENV_FILE="$INSTALL_DIR/.env"
 RESULT_FILE="$INSTALL_DIR/install-result.env"
@@ -35,8 +35,8 @@ FAIL2BAN_LOG="$DATA_DIR/fail2ban.log"
 XRAY_BIN="/usr/local/bin/xray"
 XRAY_SHARE_DIR="/usr/local/share/xray"
 XRAY_CONFIG="$DATA_DIR/xray.json"
-SERVICE_USER="madar"
-BACKUP_DIR="/root/madar-backups"
+SERVICE_USER="nexus"
+BACKUP_DIR="/root/nexus-backups"
 TUIC_BIN="/usr/local/bin/tuic-server"
 TUIC_DIR="/etc/tuic"
 AWG_GO_BIN="/usr/local/bin/amneziawg-go"
@@ -47,8 +47,8 @@ OS_ID_LIKE=""
 PKG_MANAGER=""
 SVC_MANAGER=""
 DEFAULT_PORT="2087"
-REPO_URL="${MADAR_REPO:-https://github.com/StepsonABI/MadarPanel.git}"
-SANDBOX_MODE="${MADAR_SANDBOX:-auto}"
+REPO_URL="${NEXUS_REPO:-https://github.com/StepsonABI/NexusPanel.git}"
+SANDBOX_MODE="${NEXUS_SANDBOX:-auto}"
 SANDBOX_OK=""
 SANDBOX_WARNED=0
 SRC_DIR=""
@@ -112,12 +112,12 @@ read_secret() {
 
 confirm() {
   local prompt="$1" ans=""
-  if [ "${MADAR_ASSUME_YES:-}" = "1" ]; then return 0; fi
+  if [ "${NEXUS_ASSUME_YES:-}" = "1" ]; then return 0; fi
   read_input ans "$prompt [y/N] " || return 1
   case "$ans" in y|Y|yes|YES|بله) return 0 ;; *) return 1 ;; esac
 }
 
-# تأیید سخت‌گیرانه برای حذف داده: MADAR_ASSUME_YES روی آن اثر ندارد.
+# تأیید سخت‌گیرانه برای حذف داده: NEXUS_ASSUME_YES روی آن اثر ندارد.
 confirm_strict() {
   local prompt="$1" ans=""
   read_input ans "$prompt [y/N] " || return 1
@@ -165,19 +165,19 @@ CFG_XRAY_VERSION=""
 
 load_cfg() {
   local v
-  v="$(env_get MADAR_HOST)";            if [ -n "$v" ]; then CFG_HOST="$v"; fi
-  v="$(env_get MADAR_PORT)";            if [ -n "$v" ]; then CFG_PORT="$v"; fi
-  v="$(env_get MADAR_ADMIN_USER)";      if [ -n "$v" ]; then CFG_ADMIN_USER="$v"; fi
-  v="$(env_get MADAR_ADMIN_PASSWORD)";  if [ -n "$v" ]; then CFG_ADMIN_PASSWORD="$v"; fi
-  v="$(env_get MADAR_SECRET)";          if [ -n "$v" ]; then CFG_SECRET="$v"; fi
-  v="$(env_get MADAR_PUBLIC_HOST)";     if [ -n "$v" ]; then CFG_PUBLIC_HOST="$v"; fi
-  v="$(env_get MADAR_API_TOKEN)";       if [ -n "$v" ]; then CFG_API_TOKEN="$v"; fi
+  v="$(env_get NEXUS_HOST)";            if [ -n "$v" ]; then CFG_HOST="$v"; fi
+  v="$(env_get NEXUS_PORT)";            if [ -n "$v" ]; then CFG_PORT="$v"; fi
+  v="$(env_get NEXUS_ADMIN_USER)";      if [ -n "$v" ]; then CFG_ADMIN_USER="$v"; fi
+  v="$(env_get NEXUS_ADMIN_PASSWORD)";  if [ -n "$v" ]; then CFG_ADMIN_PASSWORD="$v"; fi
+  v="$(env_get NEXUS_SECRET)";          if [ -n "$v" ]; then CFG_SECRET="$v"; fi
+  v="$(env_get NEXUS_PUBLIC_HOST)";     if [ -n "$v" ]; then CFG_PUBLIC_HOST="$v"; fi
+  v="$(env_get NEXUS_API_TOKEN)";       if [ -n "$v" ]; then CFG_API_TOKEN="$v"; fi
   # مسیر پایه و SSL ممکن است عمداً خالی باشند؛ مقدار .env ملاک است.
   if [ -f "$ENV_FILE" ]; then
-    CFG_BASE_PATH="$(env_get MADAR_BASE_PATH)"
-    CFG_SSL_CERT="$(env_get MADAR_SSL_CERT)"
-    CFG_SSL_KEY="$(env_get MADAR_SSL_KEY)"
-    CFG_XRAY_VERSION="$(env_get MADAR_XRAY_VERSION)"
+    CFG_BASE_PATH="$(env_get NEXUS_BASE_PATH)"
+    CFG_SSL_CERT="$(env_get NEXUS_SSL_CERT)"
+    CFG_SSL_KEY="$(env_get NEXUS_SSL_KEY)"
+    CFG_XRAY_VERSION="$(env_get NEXUS_XRAY_VERSION)"
   fi
 }
 
@@ -185,30 +185,30 @@ write_env() {
   mkdir -p "$INSTALL_DIR"
   detect_platform
   # پنل فقط روی systemd می‌تواند xray را با systemctl ری‌استارت کند؛
-  # روی OpenRC مقدار خالی یعنی «ری‌استارت خودکار خاموش» (دستی: madar restart).
+  # روی OpenRC مقدار خالی یعنی «ری‌استارت خودکار خاموش» (دستی: nexus restart).
   local xray_service="xray"
   if [ "$SVC_MANAGER" != "systemd" ]; then xray_service=""; fi
   local tmp
   tmp="$(mktemp "$INSTALL_DIR/.env.tmp.XXXXXX")"
   {
-    printf '# MadarPanel settings — generated by install.sh. Keep private (chmod 600).\n'
-    printf 'MADAR_HOST=%s\n'            "$(quote_env_value "$CFG_HOST")"
-    printf 'MADAR_PORT=%s\n'            "$(quote_env_value "$CFG_PORT")"
-    printf 'MADAR_DATA_DIR=%s\n'        "$(quote_env_value "$DATA_DIR")"
-    printf 'MADAR_XRAY_BIN=%s\n'        "$(quote_env_value "$XRAY_BIN")"
-    printf 'MADAR_XRAY_CONFIG=%s\n'     "$(quote_env_value "$XRAY_CONFIG")"
-    printf 'MADAR_ADMIN_USER=%s\n'      "$(quote_env_value "$CFG_ADMIN_USER")"
-    printf 'MADAR_ADMIN_PASSWORD=%s\n'  "$(quote_env_value "$CFG_ADMIN_PASSWORD")"
-    printf 'MADAR_SECRET=%s\n'          "$(quote_env_value "$CFG_SECRET")"
-    printf 'MADAR_PUBLIC_HOST=%s\n'     "$(quote_env_value "$CFG_PUBLIC_HOST")"
-    printf 'MADAR_API_TOKEN=%s\n'       "$(quote_env_value "$CFG_API_TOKEN")"
-    printf 'MADAR_BASE_PATH=%s\n'       "$(quote_env_value "$CFG_BASE_PATH")"
-    printf 'MADAR_SSL_CERT=%s\n'        "$(quote_env_value "$CFG_SSL_CERT")"
-    printf 'MADAR_SSL_KEY=%s\n'         "$(quote_env_value "$CFG_SSL_KEY")"
-    printf 'MADAR_FAIL2BAN_LOG=%s\n'    "$(quote_env_value "$FAIL2BAN_LOG")"
-    printf 'MADAR_XRAY_VERSION=%s\n'    "$(quote_env_value "$CFG_XRAY_VERSION")"
-    printf 'MADAR_XRAY_SERVICE=%s\n'    "$(quote_env_value "$xray_service")"
-    printf 'MADAR_STATS_INTERVAL=%s\n'  "60"
+    printf '# NexusPanel settings — generated by install.sh. Keep private (chmod 600).\n'
+    printf 'NEXUS_HOST=%s\n'            "$(quote_env_value "$CFG_HOST")"
+    printf 'NEXUS_PORT=%s\n'            "$(quote_env_value "$CFG_PORT")"
+    printf 'NEXUS_DATA_DIR=%s\n'        "$(quote_env_value "$DATA_DIR")"
+    printf 'NEXUS_XRAY_BIN=%s\n'        "$(quote_env_value "$XRAY_BIN")"
+    printf 'NEXUS_XRAY_CONFIG=%s\n'     "$(quote_env_value "$XRAY_CONFIG")"
+    printf 'NEXUS_ADMIN_USER=%s\n'      "$(quote_env_value "$CFG_ADMIN_USER")"
+    printf 'NEXUS_ADMIN_PASSWORD=%s\n'  "$(quote_env_value "$CFG_ADMIN_PASSWORD")"
+    printf 'NEXUS_SECRET=%s\n'          "$(quote_env_value "$CFG_SECRET")"
+    printf 'NEXUS_PUBLIC_HOST=%s\n'     "$(quote_env_value "$CFG_PUBLIC_HOST")"
+    printf 'NEXUS_API_TOKEN=%s\n'       "$(quote_env_value "$CFG_API_TOKEN")"
+    printf 'NEXUS_BASE_PATH=%s\n'       "$(quote_env_value "$CFG_BASE_PATH")"
+    printf 'NEXUS_SSL_CERT=%s\n'        "$(quote_env_value "$CFG_SSL_CERT")"
+    printf 'NEXUS_SSL_KEY=%s\n'         "$(quote_env_value "$CFG_SSL_KEY")"
+    printf 'NEXUS_FAIL2BAN_LOG=%s\n'    "$(quote_env_value "$FAIL2BAN_LOG")"
+    printf 'NEXUS_XRAY_VERSION=%s\n'    "$(quote_env_value "$CFG_XRAY_VERSION")"
+    printf 'NEXUS_XRAY_SERVICE=%s\n'    "$(quote_env_value "$xray_service")"
+    printf 'NEXUS_STATS_INTERVAL=%s\n'  "60"
   } > "$tmp"
   chmod 600 "$tmp"
   if id "$SERVICE_USER" >/dev/null 2>&1; then
@@ -225,7 +225,7 @@ is_installed() {
 
 require_installed() {
   if ! is_installed; then
-    die "MadarPanel نصب نیست. اول نصب کنید: sudo bash install.sh install"
+    die "NexusPanel نصب نیست. اول نصب کنید: sudo bash install.sh install"
   fi
 }
 
@@ -278,7 +278,7 @@ check_os() {
     die "هیچ مدیر بسته‌ای (apt/dnf/yum/pacman/apk) پیدا نشد."
   fi
   if [ "$OS_ID" = "alpine" ]; then
-    say "ℹ️ Alpine: سرویس‌ها با OpenRC اجرا می‌شوند (systemd نیست)؛ ری‌استارت خودکار Xray بعد از تغییر کانفیگ در پنل کار نمی‌کند و باید دستی «madar restart» بزنید."
+    say "ℹ️ Alpine: سرویس‌ها با OpenRC اجرا می‌شوند (systemd نیست)؛ ری‌استارت خودکار Xray بعد از تغییر کانفیگ در پنل کار نمی‌کند و باید دستی «nexus restart» بزنید."
   fi
   if [ -z "$SVC_MANAGER" ]; then
     die "نه systemd پیدا شد نه OpenRC؛ روی این سیستم از Docker استفاده کنید (docker compose up -d)."
@@ -467,12 +467,12 @@ svc_logs() {
     local files=() arg
     for arg in "$@"; do
       case "$arg" in
-        madar) files+=(/var/log/madar.log) ;;
+        nexus) files+=(/var/log/nexus.log) ;;
         xray) files+=(/var/log/xray.log) ;;
       esac
     done
     if [ "${#files[@]}" -eq 0 ]; then
-      files=(/var/log/madar.log /var/log/xray.log)
+      files=(/var/log/nexus.log /var/log/xray.log)
     fi
     local f
     for f in "${files[@]}"; do
@@ -504,9 +504,9 @@ svc_state_label() {
 }
 
 autostart_label() {
-  if svc_is_enabled madar && svc_is_enabled xray; then
+  if svc_is_enabled nexus && svc_is_enabled xray; then
     printf 'فعال'
-  elif svc_is_enabled madar || svc_is_enabled xray; then
+  elif svc_is_enabled nexus || svc_is_enabled xray; then
     printf 'ناقص'
   else
     printf 'غیرفعال'
@@ -523,9 +523,9 @@ svc_state_label_en() {
 }
 
 autostart_label_en() {
-  if svc_is_enabled madar && svc_is_enabled xray; then
+  if svc_is_enabled nexus && svc_is_enabled xray; then
     printf 'Enabled'
-  elif svc_is_enabled madar || svc_is_enabled xray; then
+  elif svc_is_enabled nexus || svc_is_enabled xray; then
     printf 'Partial'
   else
     printf 'Disabled'
@@ -772,24 +772,24 @@ write_install_result() {
   if [ -x "$XRAY_BIN" ]; then
     xray_ver="$("$XRAY_BIN" version 2>/dev/null | head -n 1 || true)"
   fi
-  if [ -f "$TUIC_DIR/madar-tuic.env" ]; then
-    tuic_info="$(cat "$TUIC_DIR/madar-tuic.env")"
+  if [ -f "$TUIC_DIR/nexus-tuic.env" ]; then
+    tuic_info="$(cat "$TUIC_DIR/nexus-tuic.env")"
   fi
   {
-    printf '# MadarPanel install result — generated by install.sh. Keep private (chmod 600).\n'
-    printf 'MADAR_PANEL_URL=%s\n'       "$(quote_env_value "$(panel_url)")"
-    printf 'MADAR_ADMIN_USER=%s\n'      "$(quote_env_value "$CFG_ADMIN_USER")"
-    printf 'MADAR_ADMIN_PASSWORD=%s\n'  "$(quote_env_value "$CFG_ADMIN_PASSWORD")"
-    printf 'MADAR_PORT=%s\n'            "$(quote_env_value "$CFG_PORT")"
-    printf 'MADAR_BASE_PATH=%s\n'       "$(quote_env_value "$CFG_BASE_PATH")"
-    printf 'MADAR_PUBLIC_HOST=%s\n'     "$(quote_env_value "$CFG_PUBLIC_HOST")"
-    printf 'MADAR_API_TOKEN=%s\n'       "$(quote_env_value "$CFG_API_TOKEN")"
-    printf 'MADAR_SSL_CERT=%s\n'        "$(quote_env_value "$CFG_SSL_CERT")"
-    printf 'MADAR_SSL_KEY=%s\n'         "$(quote_env_value "$CFG_SSL_KEY")"
-    printf 'MADAR_FAIL2BAN_LOG=%s\n'    "$(quote_env_value "$FAIL2BAN_LOG")"
-    printf 'MADAR_XRAY_VERSION_INSTALLED=%s\n' "$(quote_env_value "$xray_ver")"
+    printf '# NexusPanel install result — generated by install.sh. Keep private (chmod 600).\n'
+    printf 'NEXUS_PANEL_URL=%s\n'       "$(quote_env_value "$(panel_url)")"
+    printf 'NEXUS_ADMIN_USER=%s\n'      "$(quote_env_value "$CFG_ADMIN_USER")"
+    printf 'NEXUS_ADMIN_PASSWORD=%s\n'  "$(quote_env_value "$CFG_ADMIN_PASSWORD")"
+    printf 'NEXUS_PORT=%s\n'            "$(quote_env_value "$CFG_PORT")"
+    printf 'NEXUS_BASE_PATH=%s\n'       "$(quote_env_value "$CFG_BASE_PATH")"
+    printf 'NEXUS_PUBLIC_HOST=%s\n'     "$(quote_env_value "$CFG_PUBLIC_HOST")"
+    printf 'NEXUS_API_TOKEN=%s\n'       "$(quote_env_value "$CFG_API_TOKEN")"
+    printf 'NEXUS_SSL_CERT=%s\n'        "$(quote_env_value "$CFG_SSL_CERT")"
+    printf 'NEXUS_SSL_KEY=%s\n'         "$(quote_env_value "$CFG_SSL_KEY")"
+    printf 'NEXUS_FAIL2BAN_LOG=%s\n'    "$(quote_env_value "$FAIL2BAN_LOG")"
+    printf 'NEXUS_XRAY_VERSION_INSTALLED=%s\n' "$(quote_env_value "$xray_ver")"
     if [ -n "$tuic_info" ]; then printf '%s\n' "$tuic_info"; fi
-    printf 'MADAR_UPDATED_AT=%s\n'      "$(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null || date)"
+    printf 'NEXUS_UPDATED_AT=%s\n'      "$(date '+%Y-%m-%d %H:%M:%S %Z' 2>/dev/null || date)"
   } > "$tmp"
   chmod 600 "$tmp"
   mv "$tmp" "$RESULT_FILE"
@@ -886,8 +886,8 @@ valid_port() {
 # از pipe اجرا شده (curl | bash) مخزن clone می‌شود.
 source_repo_url() {
   local dir url=""
-  if [ -n "${MADAR_REPO:-}" ]; then
-    printf '%s' "$MADAR_REPO"
+  if [ -n "${NEXUS_REPO:-}" ]; then
+    printf '%s' "$NEXUS_REPO"
     return 0
   fi
   for dir in "$SCRIPT_DIR" "$INSTALL_DIR"; do
@@ -917,7 +917,7 @@ clone_repo_ref() {
   local ref="${1:-}" mode="${2:-hard}" tmp repo
   repo="$(source_repo_url)"
   case "$repo" in
-    ""|-*) die "آدرس مخزن نامعتبر است؛ MADAR_REPO را درست تنظیم کنید." ;;
+    ""|-*) die "آدرس مخزن نامعتبر است؛ NEXUS_REPO را درست تنظیم کنید." ;;
   esac
   if [ -n "$ref" ] && ! valid_git_ref "$ref"; then
     die "نام شاخه/برچسب نامعتبر است: $ref"
@@ -926,9 +926,9 @@ clone_repo_ref() {
   tmp="$(mktemp -d)"
   TMP_DIRS+=("$tmp")
   if [ -n "$ref" ]; then
-    say "⬇️ دریافت MadarPanel از $repo (شاخه/برچسب: $ref) ..."
+    say "⬇️ دریافت NexusPanel از $repo (شاخه/برچسب: $ref) ..."
   else
-    say "⬇️ دریافت MadarPanel از $repo ..."
+    say "⬇️ دریافت NexusPanel از $repo ..."
   fi
   local clone_args=(clone --depth 1)
   if [ -n "$ref" ]; then clone_args+=(--branch "$ref"); fi
@@ -940,9 +940,9 @@ clone_repo_ref() {
   fi
   if [ "$mode" = "soft" ]; then return 1; fi
   if [ -n "$ref" ]; then
-    die "دریافت شاخه/برچسب «$ref» از $repo ناموفق بود؛ وجود آن و آدرس MADAR_REPO را بررسی کنید."
+    die "دریافت شاخه/برچسب «$ref» از $repo ناموفق بود؛ وجود آن و آدرس NEXUS_REPO را بررسی کنید."
   fi
-  die "clone مخزن ناموفق بود: $repo — آدرس درست را با MADAR_REPO بدهید یا مخزن را دستی clone و از داخل آن نصب کنید."
+  die "clone مخزن ناموفق بود: $repo — آدرس درست را با NEXUS_REPO بدهید یا مخزن را دستی clone و از داخل آن نصب کنید."
 }
 
 clone_repo() {
@@ -951,7 +951,7 @@ clone_repo() {
 }
 
 resolve_source() {
-  if [ -n "${MADAR_REPO:-}" ]; then
+  if [ -n "${NEXUS_REPO:-}" ]; then
     clone_repo hard
     return 0
   fi
@@ -959,7 +959,7 @@ resolve_source() {
     SRC_DIR="$SCRIPT_DIR"
     return 0
   fi
-  # اجرای از داخل /opt/madar (دستور madar) یا از pipe: اول clone را
+  # اجرای از داخل /opt/nexus (دستور nexus) یا از pipe: اول clone را
   # امتحان کن تا آپدیت واقعاً نسخه جدید بیاورد؛ اگر نشد و نسخه نصب‌شده
   # هست، با همان ادامه بده (مثلاً فقط Xray به‌روز و سرویس ری‌استارت شود).
   if clone_repo soft; then return 0; fi
@@ -968,11 +968,11 @@ resolve_source() {
     SRC_DIR="$INSTALL_DIR"
     return 0
   fi
-  die "فایل‌های پنل پیدا نشد و clone هم ناموفق بود ($REPO_URL). آدرس مخزن را با MADAR_REPO بدهید یا مخزن را دستی clone کنید."
+  die "فایل‌های پنل پیدا نشد و clone هم ناموفق بود ($REPO_URL). آدرس مخزن را با NEXUS_REPO بدهید یا مخزن را دستی clone کنید."
 }
 
 # پیش‌ساخت بایت‌کد پایتون (opt-1، هم‌خوان با PYTHONOPTIMIZE=1 در یونیت)
-# تا هر ری‌استارت پنل ~۶۰۰KB کد را از اول کامپایل نکند. /opt/madar در
+# تا هر ری‌استارت پنل ~۶۰۰KB کد را از اول کامپایل نکند. /opt/nexus در
 # سندباکس systemd فقط‌خواندنی است، پس کش باید همین‌جا و با root ساخته شود.
 precompile_panel() {
   command -v python3 >/dev/null 2>&1 || return 0
@@ -994,7 +994,7 @@ copy_package() {
   if [ "$SRC_DIR" = "$INSTALL_DIR" ]; then precompile_panel; return 0; fi
   # .env و data/ دست نمی‌خورند تا آپدیت تنظیمات و داده را حفظ کند.
   local f
-  for f in panel.py demo.html README.md .env.example madar.service xray.service LICENSE Dockerfile docker-compose.yml .dockerignore; do
+  for f in panel.py demo.html README.md .env.example nexus.service xray.service LICENSE Dockerfile docker-compose.yml .dockerignore; do
     if [ -f "$SRC_DIR/$f" ]; then
       install -m 644 "$SRC_DIR/$f" "$INSTALL_DIR/$f"
     fi
@@ -1013,12 +1013,12 @@ copy_package() {
 }
 
 # ---------- Xray-core ----------
-# $1 = نسخه (مثل v25.1.1 یا 25.1.1 یا latest)؛ خالی = MADAR_XRAY_VERSION
+# $1 = نسخه (مثل v25.1.1 یا 25.1.1 یا latest)؛ خالی = NEXUS_XRAY_VERSION
 # یا تنظیم ذخیره‌شده یا آخرین نسخه.
 download_xray() {
   detect_arch
   local version="${1:-}"
-  if [ -z "$version" ]; then version="${MADAR_XRAY_VERSION:-$CFG_XRAY_VERSION}"; fi
+  if [ -z "$version" ]; then version="${NEXUS_XRAY_VERSION:-$CFG_XRAY_VERSION}"; fi
   local url=""
   case "$version" in
     ""|latest)
@@ -1040,7 +1040,7 @@ download_xray() {
   curl -fL --retry 3 --connect-timeout 15 -o "$tmp/xray.zip" "$url" \
     || die "دانلود Xray-core ناموفق بود: $url"
   # ریلیزهای Xray فایل .dgst کنار zip دارند؛ اگر بود sha256 چک می‌شود.
-  verify_sha256 "$tmp/xray.zip" "${url}.dgst" "${MADAR_XRAY_SHA256:-}"
+  verify_sha256 "$tmp/xray.zip" "${url}.dgst" "${NEXUS_XRAY_SHA256:-}"
   unzip -o -q "$tmp/xray.zip" -d "$tmp/unzipped" \
     || die "باز کردن فایل Xray-core ناموفق بود."
   if [ ! -f "$tmp/unzipped/xray" ]; then
@@ -1119,7 +1119,7 @@ sandbox_supported() {
   if ! command -v systemd-run >/dev/null 2>&1; then return 1; fi
   mkdir -p "$DATA_DIR" 2>/dev/null || true
   if systemd-run --quiet --wait --collect \
-       --unit="madar-sandbox-probe-$$" \
+       --unit="nexus-sandbox-probe-$$" \
        -p PrivateTmp=true -p PrivateDevices=true \
        -p ProtectSystem=strict -p ProtectHome=true \
        -p "ReadWritePaths=$DATA_DIR" \
@@ -1135,7 +1135,7 @@ write_openrc_unit() {
   local name="$1" desc="$2" command="$3" args="$4" workdir="$5" env_file="${6:-}"
   cat > "/etc/init.d/$name" <<EOF
 #!/sbin/openrc-run
-# $desc — generated by MadarPanel install.sh
+# $desc — generated by NexusPanel install.sh
 name="$name"
 description="$desc"
 command="$command"
@@ -1170,14 +1170,14 @@ install_units() {
   if [ "$SVC_MANAGER" = "openrc" ]; then
     # توجه: روی OpenRC قابلیت CAP_NET_BIND_SERVICE نیست، پس اینباندهای
     # زیر پورت 1024 با کاربر محدود بالا نمی‌آیند.
-    write_openrc_unit xray "Xray-core (managed by MadarPanel)" \
+    write_openrc_unit xray "Xray-core (managed by NexusPanel)" \
       "$XRAY_BIN" "run -config $XRAY_CONFIG" "$DATA_DIR"
-    write_openrc_unit madar "MadarPanel - Xray management panel" \
+    write_openrc_unit nexus "NexusPanel - Xray management panel" \
       "/usr/bin/python3" "$INSTALL_DIR/panel.py serve" "$INSTALL_DIR" "$ENV_FILE"
     return 0
   fi
   local unit src tmp
-  for unit in xray madar; do
+  for unit in xray nexus; do
     src="$INSTALL_DIR/$unit.service"
     if [ ! -f "$src" ]; then
       die "فایل $unit.service در بسته نصب نیست."
@@ -1200,17 +1200,17 @@ install_units() {
   svc_daemon_reload
 }
 
-# پنل با کاربر madar اجرا می‌شود ولی باید بتواند سرویس xray را بعد از
+# پنل با کاربر nexus اجرا می‌شود ولی باید بتواند سرویس xray را بعد از
 # تغییر کانفیگ ری‌استارت کند؛ این اجازه با polkit داده می‌شود.
 install_polkit_rule() {
   detect_platform
   if [ "$SVC_MANAGER" != "systemd" ]; then return 0; fi
   mkdir -p /etc/polkit-1/rules.d
-  cat > /etc/polkit-1/rules.d/49-madar.rules <<'EOF'
-// Allow the madar service user to manage only the xray unit.
+  cat > /etc/polkit-1/rules.d/49-nexus.rules <<'EOF'
+// Allow the nexus service user to manage only the xray unit.
 polkit.addRule(function(action, subject) {
     if (action.id == "org.freedesktop.systemd1.manage-units" &&
-        subject.user == "madar") {
+        subject.user == "nexus") {
         var unit = action.lookup("unit");
         if (unit == "xray.service") {
             return polkit.Result.YES;
@@ -1218,32 +1218,32 @@ polkit.addRule(function(action, subject) {
     }
 });
 EOF
-  chmod 644 /etc/polkit-1/rules.d/49-madar.rules
+  chmod 644 /etc/polkit-1/rules.d/49-nexus.rules
   # polkit قدیمی (Ubuntu 20.04/22.04) فایل .pkla می‌خواند و محدودیت
   # یونیت ندارد؛ روی آن نسخه‌ها این فایل لازم است تا ری‌استارت کار کند.
   if [ -d /etc/polkit-1/localauthority ] || [ ! -d /usr/share/polkit-1/rules.d ]; then
     mkdir -p /etc/polkit-1/localauthority/50-local.d
-    cat > /etc/polkit-1/localauthority/50-local.d/49-madar.pkla <<'EOF'
-[Allow madar to manage the xray service]
-Identity=unix-user:madar
+    cat > /etc/polkit-1/localauthority/50-local.d/49-nexus.pkla <<'EOF'
+[Allow nexus to manage the xray service]
+Identity=unix-user:nexus
 Action=org.freedesktop.systemd1.manage-units
 ResultActive=yes
 ResultInactive=yes
 EOF
-    chmod 644 /etc/polkit-1/localauthority/50-local.d/49-madar.pkla
+    chmod 644 /etc/polkit-1/localauthority/50-local.d/49-nexus.pkla
   fi
 }
 
-install_madar_command() {
-  cat > /usr/local/bin/madar <<'EOF'
+install_nexus_command() {
+  cat > /usr/local/bin/nexus <<'EOF'
 #!/usr/bin/env bash
-# MadarPanel management menu / commands (installed by MadarPanel install.sh)
+# NexusPanel management menu / commands (installed by NexusPanel install.sh)
 if [ "$(id -u)" -ne 0 ]; then
-  exec sudo bash /opt/madar/install.sh "$@"
+  exec sudo bash /opt/nexus/install.sh "$@"
 fi
-exec bash /opt/madar/install.sh "$@"
+exec bash /opt/nexus/install.sh "$@"
 EOF
-  chmod 755 /usr/local/bin/madar
+  chmod 755 /usr/local/bin/nexus
 }
 
 # اجرای CLI پنل با متغیرهای .env
@@ -1289,7 +1289,7 @@ verify_services() {
   sleep 2
   local ok=1 unit
   detect_platform
-  for unit in xray madar; do
+  for unit in xray nexus; do
     if ! svc_is_active "$unit"; then
       ok=0
       err "سرویس $unit بالا نیامد. آخرین لاگ‌ها:"
@@ -1325,9 +1325,9 @@ prompt_install_config() {
   fi
 
   # پورت
-  if [ -n "${MADAR_PORT:-}" ]; then
-    CFG_PORT="$MADAR_PORT"
-    if ! valid_port "$CFG_PORT"; then die "MADAR_PORT نامعتبر است: $CFG_PORT"; fi
+  if [ -n "${NEXUS_PORT:-}" ]; then
+    CFG_PORT="$NEXUS_PORT"
+    if ! valid_port "$CFG_PORT"; then die "NEXUS_PORT نامعتبر است: $CFG_PORT"; fi
   else
     local p=""
     while true; do
@@ -1350,15 +1350,15 @@ prompt_install_config() {
     done
   fi
 
-  # نام کاربری و رمز تصادفی () با MADAR_RANDOM_CREDENTIALS=1
+  # نام کاربری و رمز تصادفی () با NEXUS_RANDOM_CREDENTIALS=1
   local random_creds=0
-  if [ "${MADAR_RANDOM_CREDENTIALS:-}" = "1" ] || [ "${MADAR_RANDOM_ADMIN:-}" = "1" ]; then
+  if [ "${NEXUS_RANDOM_CREDENTIALS:-}" = "1" ] || [ "${NEXUS_RANDOM_ADMIN:-}" = "1" ]; then
     random_creds=1
   fi
 
   # نام کاربری مدیر
-  if [ -n "${MADAR_ADMIN_USER:-}" ]; then
-    CFG_ADMIN_USER="$MADAR_ADMIN_USER"
+  if [ -n "${NEXUS_ADMIN_USER:-}" ]; then
+    CFG_ADMIN_USER="$NEXUS_ADMIN_USER"
     ADMIN_CHANGED=1
   elif [ "$random_creds" = "1" ]; then
     CFG_ADMIN_USER="$(random_admin_user)"
@@ -1381,12 +1381,12 @@ prompt_install_config() {
   # رمز مدیر
   PASSWORD_GENERATED=0
   PASSWORD_CHANGED=0
-  if [ "$random_creds" = "1" ] && [ -z "${MADAR_ADMIN_PASSWORD:-}" ]; then
+  if [ "$random_creds" = "1" ] && [ -z "${NEXUS_ADMIN_PASSWORD:-}" ]; then
     CFG_ADMIN_PASSWORD="$(rand_hex 12)"
     PASSWORD_GENERATED=1
     PASSWORD_CHANGED=1
-  elif [ -n "${MADAR_ADMIN_PASSWORD:-}" ]; then
-    CFG_ADMIN_PASSWORD="$MADAR_ADMIN_PASSWORD"
+  elif [ -n "${NEXUS_ADMIN_PASSWORD:-}" ]; then
+    CFG_ADMIN_PASSWORD="$NEXUS_ADMIN_PASSWORD"
     PASSWORD_CHANGED=1
   else
     local pw="" pw2=""
@@ -1417,8 +1417,8 @@ prompt_install_config() {
   fi
 
   # هاست عمومی (برای لینک اشتراک)
-  if [ -n "${MADAR_PUBLIC_HOST:-}" ]; then
-    CFG_PUBLIC_HOST="$MADAR_PUBLIC_HOST"
+  if [ -n "${NEXUS_PUBLIC_HOST:-}" ]; then
+    CFG_PUBLIC_HOST="$NEXUS_PUBLIC_HOST"
   else
     local detected h=""
     detected="$(detect_public_ip)"
@@ -1428,14 +1428,14 @@ prompt_install_config() {
   fi
 
   # مسیر پایه پنل (پنل زیر /<مسیر تصادفی> باز می‌شود)
-  if [ -n "${MADAR_BASE_PATH:-}" ]; then
-    if [ "$MADAR_BASE_PATH" = "random" ]; then
+  if [ -n "${NEXUS_BASE_PATH:-}" ]; then
+    if [ "$NEXUS_BASE_PATH" = "random" ]; then
       CFG_BASE_PATH="$(random_base_path)"
     else
-      CFG_BASE_PATH="$(normalize_base_path "$MADAR_BASE_PATH")" \
-        || die "MADAR_BASE_PATH نامعتبر است (فقط حرف/عدد و _ -): $MADAR_BASE_PATH"
+      CFG_BASE_PATH="$(normalize_base_path "$NEXUS_BASE_PATH")" \
+        || die "NEXUS_BASE_PATH نامعتبر است (فقط حرف/عدد و _ -): $NEXUS_BASE_PATH"
     fi
-  elif [ "${MADAR_RANDOM_BASE_PATH:-}" = "1" ]; then
+  elif [ "${NEXUS_RANDOM_BASE_PATH:-}" = "1" ]; then
     CFG_BASE_PATH="$(random_base_path)"
   elif [ "$existing" = "0" ] && [ -t 0 ]; then
     # فقط در نصب تعاملی پرسیده می‌شود تا نصب اسکریپتی/pipe نشکند.
@@ -1453,9 +1453,9 @@ prompt_install_config() {
   fi
 
   # SSL و نسخه Xray از env (اجرای certbot بعد از بالا آمدن سرویس‌هاست)
-  if [ -n "${MADAR_SSL_CERT:-}" ]; then CFG_SSL_CERT="$MADAR_SSL_CERT"; fi
-  if [ -n "${MADAR_SSL_KEY:-}" ]; then CFG_SSL_KEY="$MADAR_SSL_KEY"; fi
-  if [ -n "${MADAR_XRAY_VERSION:-}" ]; then CFG_XRAY_VERSION="$MADAR_XRAY_VERSION"; fi
+  if [ -n "${NEXUS_SSL_CERT:-}" ]; then CFG_SSL_CERT="$NEXUS_SSL_CERT"; fi
+  if [ -n "${NEXUS_SSL_KEY:-}" ]; then CFG_SSL_KEY="$NEXUS_SSL_KEY"; fi
+  if [ -n "${NEXUS_XRAY_VERSION:-}" ]; then CFG_XRAY_VERSION="$NEXUS_XRAY_VERSION"; fi
 
   # کلیدها: موجود حفظ، نبود ساخت
   if [ -z "$CFG_SECRET" ]; then CFG_SECRET="$(rand_hex 32)"; fi
@@ -1481,40 +1481,40 @@ do_install() {
   fix_data_perms
   install_units
   install_polkit_rule
-  install_madar_command
-  svc_enable xray madar
+  install_nexus_command
+  svc_enable xray nexus
   svc_action restart xray
-  svc_action restart madar
+  svc_action restart nexus
   ufw_allow_port "$CFG_PORT"
   if ! verify_services; then
-    die "نصب انجام شد ولی سرویس‌ها بالا نیامدند؛ لاگ بالا را بررسی کنید (madar logs)."
+    die "نصب انجام شد ولی سرویس‌ها بالا نیامدند؛ لاگ بالا را بررسی کنید (nexus logs)."
   fi
   # گزینه‌های اضافه از env؛ خطایشان نصب اصلی را خراب نمی‌کند.
-  if [ -n "${MADAR_SSL_DOMAIN:-}" ] && [ -z "$CFG_SSL_CERT" ]; then
-    ssl_certbot "$MADAR_SSL_DOMAIN" "${MADAR_SSL_EMAIL:-}" \
-      || say "⚠️ گرفتن گواهی SSL ناموفق بود؛ بعداً با «madar ssl» دوباره تلاش کنید."
-  elif [ "${MADAR_SSL_SELF_SIGNED:-}" = "1" ] && [ -z "$CFG_SSL_CERT" ]; then
+  if [ -n "${NEXUS_SSL_DOMAIN:-}" ] && [ -z "$CFG_SSL_CERT" ]; then
+    ssl_certbot "$NEXUS_SSL_DOMAIN" "${NEXUS_SSL_EMAIL:-}" \
+      || say "⚠️ گرفتن گواهی SSL ناموفق بود؛ بعداً با «nexus ssl» دوباره تلاش کنید."
+  elif [ "${NEXUS_SSL_SELF_SIGNED:-}" = "1" ] && [ -z "$CFG_SSL_CERT" ]; then
     ssl_self_signed "$CFG_PUBLIC_HOST" \
       || say "⚠️ ساخت گواهی self-signed ناموفق بود."
   fi
-  if [ "${MADAR_FAIL2BAN:-}" = "1" ]; then
-    install_fail2ban || say "⚠️ نصب fail2ban ناموفق بود؛ بعداً با «madar fail2ban» تلاش کنید."
+  if [ "${NEXUS_FAIL2BAN:-}" = "1" ]; then
+    install_fail2ban || say "⚠️ نصب fail2ban ناموفق بود؛ بعداً با «nexus fail2ban» تلاش کنید."
   fi
-  case ",${MADAR_SIDECARS:-}," in
+  case ",${NEXUS_SIDECARS:-}," in
     *,tuic,*) install_tuic || say "⚠️ نصب tuic-server ناموفق بود." ;;
   esac
-  if [ "${MADAR_INSTALL_TUIC:-}" = "1" ]; then
+  if [ "${NEXUS_INSTALL_TUIC:-}" = "1" ]; then
     install_tuic || say "⚠️ نصب tuic-server ناموفق بود."
   fi
-  case ",${MADAR_SIDECARS:-}," in
+  case ",${NEXUS_SIDECARS:-}," in
     *,amneziawg,*|*,awg,*) install_amneziawg || say "⚠️ نصب AmneziaWG کامل نشد (توضیح بالا)." ;;
   esac
-  if [ "${MADAR_INSTALL_AMNEZIAWG:-}" = "1" ]; then
+  if [ "${NEXUS_INSTALL_AMNEZIAWG:-}" = "1" ]; then
     install_amneziawg || say "⚠️ نصب AmneziaWG کامل نشد (توضیح بالا)."
   fi
   write_install_result
   say ""
-  say "🎉 نصب MadarPanel تمام شد!"
+  say "🎉 نصب NexusPanel تمام شد!"
   say "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
   say "🌐 آدرس پنل:  $(panel_url)"
   say "👤 نام کاربری: $CFG_ADMIN_USER"
@@ -1528,7 +1528,7 @@ do_install() {
   fi
   say "🧩 توکن API:   $CFG_API_TOKEN"
   say "📄 نتیجه نصب:  $RESULT_FILE (اطلاعات ورود؛ chmod 600)"
-  say "🛠 مدیریت:     دستور madar (منو) یا madar help"
+  say "🛠 مدیریت:     دستور nexus (منو) یا nexus help"
   say "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
   say "قدم بعدی: وارد پنل شوید، یک اینباند بسازید، کلاینت اضافه کنید و لینک اشتراک را بردارید."
   say "توجه: پورت اینباندهایی که می‌سازید را هم در فایروال سرور باز کنید."
@@ -1543,7 +1543,7 @@ do_backup() {
   chmod 700 "$BACKUP_DIR"
   local ts items=()
   ts="$(date +%Y%m%d-%H%M%S)"
-  BACKUP_FILE="$BACKUP_DIR/madar-$ts.tar.gz"
+  BACKUP_FILE="$BACKUP_DIR/nexus-$ts.tar.gz"
   if [ -d "$DATA_DIR" ]; then items+=(data); fi
   if [ -f "$ENV_FILE" ]; then items+=(.env); fi
   if [ -f "$RESULT_FILE" ]; then items+=(install-result.env); fi
@@ -1578,12 +1578,12 @@ finish_update() {
   fix_data_perms
   install_units
   install_polkit_rule
-  install_madar_command
-  if [ -f /etc/fail2ban/jail.d/madar.conf ]; then
+  install_nexus_command
+  if [ -f /etc/fail2ban/jail.d/nexus.conf ]; then
     write_fail2ban_config && svc_action restart fail2ban || true
   fi
   svc_action restart xray || true
-  svc_action restart madar || true
+  svc_action restart nexus || true
   if verify_services; then
     write_install_result
     say "✅ به‌روزرسانی ($label) تمام شد. بکاپ قبل از آپدیت: $backup_path"
@@ -1595,7 +1595,7 @@ finish_update() {
       svc_action restart xray || true
     fi
     say "برای برگرداندن داده و تنظیمات: tar -xzf $backup_path -C $INSTALL_DIR"
-    say "سپس: madar restart"
+    say "سپس: nexus restart"
     exit 1
   fi
 }
@@ -1607,7 +1607,7 @@ do_update() {
 }
 
 do_update_dev() {
-  local branch="${1:-${MADAR_DEV_BRANCH:-dev}}"
+  local branch="${1:-${NEXUS_DEV_BRANCH:-dev}}"
   if ! valid_git_ref "$branch"; then
     die "نام شاخه توسعه نامعتبر است: $branch"
   fi
@@ -1637,7 +1637,7 @@ do_update_menu() {
   elif [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
     target="$SCRIPT_PATH"
   else
-    die "اول مدارپنل را نصب کنید تا منوی مدیریت روی سرور ثبت شود."
+    die "اول نکسوس‌پنل را نصب کنید تا منوی مدیریت روی سرور ثبت شود."
   fi
   if [ "$SRC_DIR/install.sh" != "$target" ]; then
     mkdir -p "$BACKUP_DIR"
@@ -1651,10 +1651,10 @@ do_update_menu() {
     say "ℹ️ منبع تازه‌ای از مخزن گرفته نشد؛ منوی فعلی دوباره ثبت می‌شود."
   fi
   if is_installed; then
-    install_madar_command
+    install_nexus_command
   fi
   say "✅ منوی مدیریت تازه شد: $target"
-  say "   اجرای بعدی: madar"
+  say "   اجرای بعدی: nexus"
 }
 
 do_legacy() {
@@ -1662,7 +1662,7 @@ do_legacy() {
   need_root
   require_installed
   if [ -z "$ref" ]; then
-    say "🕰 نسخه قدیمی‌تر مدار"
+    say "🕰 نسخه قدیمی‌تر نکسوس"
     say " 1) نصب شاخه/برچسب قدیمی‌تر پنل از مخزن"
     say " 2) انتخاب نسخه قدیمی‌تر هسته Xray"
     say " 0) بازگشت"
@@ -1696,25 +1696,25 @@ do_uninstall() {
   require_installed
   load_cfg
   local port="$CFG_PORT"
-  if ! confirm "MadarPanel حذف شود؟ (سرویس‌ها و دستور madar برداشته می‌شوند)"; then
+  if ! confirm "NexusPanel حذف شود؟ (سرویس‌ها و دستور nexus برداشته می‌شوند)"; then
     say "لغو شد."
     return 0
   fi
-  svc_action stop madar xray >/dev/null 2>&1 || true
-  svc_disable madar xray
+  svc_action stop nexus xray >/dev/null 2>&1 || true
+  svc_disable nexus xray
   svc_action stop tuic-server >/dev/null 2>&1 || true
   svc_disable tuic-server
-  rm -f /etc/systemd/system/madar.service /etc/systemd/system/xray.service
+  rm -f /etc/systemd/system/nexus.service /etc/systemd/system/xray.service
   rm -f /etc/systemd/system/tuic-server.service
-  rm -f /etc/init.d/madar /etc/init.d/xray /etc/init.d/tuic-server
-  rm -f /usr/local/bin/madar
-  rm -f /etc/polkit-1/rules.d/49-madar.rules
-  rm -f /etc/polkit-1/localauthority/50-local.d/49-madar.pkla
-  rm -f /etc/letsencrypt/renewal-hooks/deploy/madar.sh
-  if [ -f /etc/fail2ban/jail.d/madar.conf ]; then
+  rm -f /etc/init.d/nexus /etc/init.d/xray /etc/init.d/tuic-server
+  rm -f /usr/local/bin/nexus
+  rm -f /etc/polkit-1/rules.d/49-nexus.rules
+  rm -f /etc/polkit-1/localauthority/50-local.d/49-nexus.pkla
+  rm -f /etc/letsencrypt/renewal-hooks/deploy/nexus.sh
+  if [ -f /etc/fail2ban/jail.d/nexus.conf ]; then
     remove_fail2ban_config
     svc_action restart fail2ban >/dev/null 2>&1 || true
-    say "ℹ️ jail مربوط به MadarPanel از fail2ban برداشته شد (خود fail2ban حذف نشد)."
+    say "ℹ️ jail مربوط به NexusPanel از fail2ban برداشته شد (خود fail2ban حذف نشد)."
   fi
   svc_daemon_reload || true
   say "ℹ️ باینری‌های جانبی (tuic-server/amneziawg) و گواهی‌های SSL حذف نشدند." 
@@ -1732,7 +1732,7 @@ do_uninstall() {
   else
     say "ℹ️ باینری Xray و کاربر سیستمی $SERVICE_USER باقی ماندند."
   fi
-  say "✅ حذف MadarPanel تمام شد."
+  say "✅ حذف NexusPanel تمام شد."
 }
 
 do_change() {
@@ -1778,12 +1778,12 @@ do_change() {
     break
   done
 
-  if [ -n "${MADAR_BASE_PATH:-}" ]; then
-    if [ "$MADAR_BASE_PATH" = "random" ]; then
+  if [ -n "${NEXUS_BASE_PATH:-}" ]; then
+    if [ "$NEXUS_BASE_PATH" = "random" ]; then
       CFG_BASE_PATH="$(random_base_path)"
     else
-      CFG_BASE_PATH="$(normalize_base_path "$MADAR_BASE_PATH")" \
-        || die "MADAR_BASE_PATH نامعتبر است: $MADAR_BASE_PATH"
+      CFG_BASE_PATH="$(normalize_base_path "$NEXUS_BASE_PATH")" \
+        || die "NEXUS_BASE_PATH نامعتبر است: $NEXUS_BASE_PATH"
     fi
   elif [ -t 0 ]; then
     local bp=""
@@ -1807,9 +1807,9 @@ do_change() {
     ufw_allow_port "$CFG_PORT"
     ufw_delete_port "$old_port"
   fi
-  svc_action restart madar
+  svc_action restart nexus
   if ! verify_services; then
-    die "تغییرات ذخیره شد ولی سرویس بالا نیامد؛ madar logs را ببینید."
+    die "تغییرات ذخیره شد ولی سرویس بالا نیامد؛ nexus logs را ببینید."
   fi
   write_install_result
   say "✅ تغییرات اعمال شد."
@@ -1857,9 +1857,9 @@ do_change_credentials() {
   write_env
   run_panel_cli init-admin "$CFG_ADMIN_USER" "$CFG_ADMIN_PASSWORD"
   fix_data_perms
-  svc_action restart madar
+  svc_action restart nexus
   if ! verify_services; then
-    die "نام کاربری/رمز ذخیره شد ولی سرویس بالا نیامد؛ madar logs را ببینید."
+    die "نام کاربری/رمز ذخیره شد ولی سرویس بالا نیامد؛ nexus logs را ببینید."
   fi
   write_install_result
   say "✅ نام کاربری و رمز عبور به‌روزرسانی شد."
@@ -1869,7 +1869,7 @@ do_change_credentials() {
 
 do_credentials_menu() {
   local choice=""
-  say "👤 هویت مدیر مدار"
+  say "👤 هویت مدیر نکسوس"
   say " 1) تغییر دستی نام کاربری و رمز عبور"
   say " 2) بازنشانی تصادفی نام کاربری/رمز عبور"
   say " 3) مشاهده اطلاعات ورود فعلی"
@@ -1886,9 +1886,9 @@ do_credentials_menu() {
 
 apply_panel_network_change() {
   write_env
-  svc_action restart madar
+  svc_action restart nexus
   if ! verify_services; then
-    die "تغییر ذخیره شد ولی سرویس بالا نیامد؛ madar logs را ببینید."
+    die "تغییر ذخیره شد ولی سرویس بالا نیامد؛ nexus logs را ببینید."
   fi
   write_install_result
 }
@@ -1963,7 +1963,7 @@ do_reset_settings() {
   load_cfg
   local mode="${1:-}" choice=""
   if [ -z "$mode" ]; then
-    say "♻️ بازنشانی تنظیمات مدار"
+    say "♻️ بازنشانی تنظیمات نکسوس"
     say "   اینباندها، کلاینت‌ها، نام کاربری، رمز مدیر و 2FA حذف نمی‌شوند."
     say " 1) فقط تنظیمات داخلی پنل به پیش‌فرض برگردد"
     say " 2) تنظیمات داخلی + شبکه (پورت 2087، مسیر تصادفی، SSL خاموش)"
@@ -1977,7 +1977,7 @@ do_reset_settings() {
     esac
   fi
   case "$mode" in panel|full) ;; *)
-    die "استفاده: madar reset-settings [panel|full]" ;;
+    die "استفاده: nexus reset-settings [panel|full]" ;;
   esac
   if ! confirm_strict "تنظیمات بازنشانی شود؟ (قبلش بکاپ گرفته می‌شود)"; then
     say "لغو شد."
@@ -1985,7 +1985,7 @@ do_reset_settings() {
   fi
   do_backup
   local backup_path="$BACKUP_FILE" old_port="$CFG_PORT"
-  svc_action stop madar >/dev/null 2>&1 || true
+  svc_action stop nexus >/dev/null 2>&1 || true
   db_reset_panel_settings
   if [ "$mode" = "full" ]; then
     CFG_HOST="0.0.0.0"
@@ -1999,7 +1999,7 @@ do_reset_settings() {
   run_panel_cli gen-config >/dev/null 2>&1 || true
   fix_data_perms
   svc_action restart xray || true
-  svc_action restart madar
+  svc_action restart nexus
   if ! verify_services; then
     die "تنظیمات بازنشانی شد ولی سرویس بالا نیامد؛ بکاپ: $backup_path"
   fi
@@ -2022,9 +2022,9 @@ do_current_settings() {
   if [ -f "$(panel_db_file)" ]; then
     db_size="$(du -h "$(panel_db_file)" 2>/dev/null | awk '{print $1}')"
   fi
-  latest_backup="$(ls -1t "$BACKUP_DIR"/madar-*.tar.gz 2>/dev/null | head -n 1 || true)"
+  latest_backup="$(ls -1t "$BACKUP_DIR"/nexus-*.tar.gz 2>/dev/null | head -n 1 || true)"
   if [ -z "$latest_backup" ]; then latest_backup="ندارد"; fi
-  say "🧭 تنظیمات فعلی مدار"
+  say "🧭 تنظیمات فعلی نکسوس"
   say "────────────────────────────────────────"
   say "🖥 سیستم:          ${OS_ID:-نامشخص} ${OS_VERSION:-} (${PKG_MANAGER:-?}/${SVC_MANAGER:-?})"
   say "🌐 آدرس پنل:      $(panel_url)"
@@ -2037,7 +2037,7 @@ do_current_settings() {
   else
     say "🔓 SSL:           غیرفعال"
   fi
-  say "🛰 وضعیت پنل:     $(svc_state_label madar)"
+  say "🛰 وضعیت پنل:     $(svc_state_label nexus)"
   say "🧠 وضعیت Xray:    $(svc_state_label xray)"
   say "⏰ شروع خودکار:   $(autostart_label)"
   if [ -x "$XRAY_BIN" ]; then
@@ -2046,7 +2046,7 @@ do_current_settings() {
   say "🗄 دیتابیس پنل:   $(panel_db_file) ($db_size)"
   say "💾 آخرین بکاپ:    $latest_backup"
   say "📁 پوشه نصب:      $INSTALL_DIR"
-  if [ "${1:-}" = "menu" ] || [ "${MADAR_FROM_MENU:-}" = "1" ]; then
+  if [ "${1:-}" = "menu" ] || [ "${NEXUS_FROM_MENU:-}" = "1" ]; then
     local choice=""
     say ""
     say " 1) مشاهده اطلاعات ورود"
@@ -2069,18 +2069,18 @@ do_current_settings() {
 do_start() {
   need_root
   require_installed
-  svc_action start xray madar
+  svc_action start xray nexus
   if verify_services; then
     say "▶️ پنل و هسته روشن شدند."
   else
-    die "سرویس‌ها کامل بالا نیامدند؛ madar logs را ببینید."
+    die "سرویس‌ها کامل بالا نیامدند؛ nexus logs را ببینید."
   fi
 }
 
 do_stop() {
   need_root
   require_installed
-  svc_action stop madar xray
+  svc_action stop nexus xray
   say "⏹ پنل و هسته خاموش شدند."
 }
 
@@ -2088,11 +2088,11 @@ do_restart() {
   need_root
   require_installed
   svc_action restart xray
-  svc_action restart madar
+  svc_action restart nexus
   if verify_services; then
     say "🔄 پنل و هسته ری‌استارت شدند."
   else
-    die "ری‌استارت انجام شد ولی سرویسی بالا نیامد؛ madar logs را ببینید."
+    die "ری‌استارت انجام شد ولی سرویسی بالا نیامد؛ nexus logs را ببینید."
   fi
 }
 
@@ -2111,7 +2111,7 @@ do_restart_xray() {
   if svc_is_active xray; then
     say "🧠 هسته Xray ری‌استارت شد و در حال اجراست."
   else
-    die "هسته Xray بعد از ری‌استارت بالا نیامد؛ madar logs xray را ببینید."
+    die "هسته Xray بعد از ری‌استارت بالا نیامد؛ nexus logs xray را ببینید."
   fi
 }
 
@@ -2124,16 +2124,16 @@ do_autostart() {
   local mode="${1:-}"
   case "$mode" in
     enable|on)
-      svc_enable xray madar
-      if svc_is_enabled xray && svc_is_enabled madar; then
+      svc_enable xray nexus
+      if svc_is_enabled xray && svc_is_enabled nexus; then
         say "⏰ شروع خودکار پنل و هسته فعال شد."
       else
         die "فعال‌سازی شروع خودکار کامل نشد؛ وضعیت سرویس‌ها را بررسی کنید."
       fi
       ;;
     disable|off)
-      svc_disable xray madar
-      if ! svc_is_enabled xray && ! svc_is_enabled madar; then
+      svc_disable xray nexus
+      if ! svc_is_enabled xray && ! svc_is_enabled nexus; then
         say "⏰ شروع خودکار پنل و هسته غیرفعال شد (سرویس‌های فعلی خاموش نشدند)."
       else
         die "غیرفعال‌سازی شروع خودکار کامل نشد؛ وضعیت سرویس‌ها را بررسی کنید."
@@ -2141,12 +2141,12 @@ do_autostart() {
       ;;
     status|"")
       say "⏰ شروع خودکار: $(autostart_label)"
-      if svc_is_enabled madar; then say "   پنل: فعال"; else say "   پنل: غیرفعال"; fi
+      if svc_is_enabled nexus; then say "   پنل: فعال"; else say "   پنل: غیرفعال"; fi
       if svc_is_enabled xray; then say "   Xray: فعال"; else say "   Xray: غیرفعال"; fi
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar autostart [enable|disable|status]" >&2
+      say "استفاده: nexus autostart [enable|disable|status]" >&2
       return 2
       ;;
   esac
@@ -2159,23 +2159,23 @@ do_status() {
     load_cfg
     say "🌐 آدرس پنل:  $(panel_url)"
     say "👤 نام کاربری: $CFG_ADMIN_USER"
-    say "🛰 پنل: $(svc_state_label madar) · 🧠 Xray: $(svc_state_label xray) · ⏰ شروع خودکار: $(autostart_label)"
+    say "🛰 پنل: $(svc_state_label nexus) · 🧠 Xray: $(svc_state_label xray) · ⏰ شروع خودکار: $(autostart_label)"
     if [ -n "$CFG_SSL_CERT" ]; then
       say "🔐 SSL: فعال ($CFG_SSL_CERT)"
       if command -v openssl >/dev/null 2>&1 && [ -f "$CFG_SSL_CERT" ]; then
         openssl x509 -in "$CFG_SSL_CERT" -noout -issuer -enddate 2>/dev/null || true
       fi
     else
-      say "🔓 SSL: غیرفعال (madar ssl)"
+      say "🔓 SSL: غیرفعال (nexus ssl)"
     fi
-    if [ -f /etc/fail2ban/jail.d/madar.conf ]; then
-      say "🛡 fail2ban: jail مربوط به MadarPanel نصب است (madar fail2ban status)"
+    if [ -f /etc/fail2ban/jail.d/nexus.conf ]; then
+      say "🛡 fail2ban: jail مربوط به NexusPanel نصب است (nexus fail2ban status)"
     fi
     if [ -x "$TUIC_BIN" ]; then say "🧩 tuic-server: نصب است ($TUIC_BIN)"; fi
     if command -v awg >/dev/null 2>&1 || [ -x "$AWG_GO_BIN" ]; then
       say "🧩 AmneziaWG: ابزارها نصب‌اند"
     fi
-    if command -v curl >/dev/null 2>&1 && svc_is_active madar; then
+    if command -v curl >/dev/null 2>&1 && svc_is_active nexus; then
       local scheme="http" code=""
       if [ -n "$CFG_SSL_CERT" ]; then scheme="https"; fi
       code="$(curl -k -sS -o /dev/null -w '%{http_code}' --max-time 5 \
@@ -2190,7 +2190,7 @@ do_status() {
       if "$XRAY_BIN" run -test -config "$XRAY_CONFIG" >/dev/null 2>&1; then
         say "✅ کانفیگ Xray معتبر است."
       else
-        say "❌ کانفیگ Xray خطا دارد؛ madar logs xray را ببینید."
+        say "❌ کانفیگ Xray خطا دارد؛ nexus logs xray را ببینید."
       fi
     fi
     say "💽 دیسک: $(df -h "$INSTALL_DIR" 2>/dev/null | awk 'NR==2 {print $3 " از " $2 " (" $5 ")"}')"
@@ -2198,13 +2198,13 @@ do_status() {
       say "📈 بار سیستم: $(awk '{print $1 " " $2 " " $3}' /proc/loadavg)"
     fi
   else
-    say "ℹ️ MadarPanel نصب نیست."
+    say "ℹ️ NexusPanel نصب نیست."
   fi
   if [ -x "$XRAY_BIN" ]; then
     say "🧠 $("$XRAY_BIN" version 2>/dev/null | head -n 1)"
   fi
-  if is_installed; then svc_status madar xray; fi
-  if [ "${MADAR_FROM_MENU:-}" = "1" ] && is_installed; then
+  if is_installed; then svc_status nexus xray; fi
+  if [ "${NEXUS_FROM_MENU:-}" = "1" ] && is_installed; then
     local choice=""
     say ""
     say " 1) ساخت بکاپ"
@@ -2215,7 +2215,7 @@ do_status() {
     case "$choice" in
       1) do_backup ;;
       2) sidecars_status ;;
-      3) MADAR_FROM_MENU=0 do_current_settings ;;
+      3) NEXUS_FROM_MENU=0 do_current_settings ;;
       0) ;;
       *) say "⚠️ انتخاب نامعتبر است." ;;
     esac
@@ -2224,8 +2224,8 @@ do_status() {
 
 do_logs() {
   local mode="${1:-}" choice=""
-  if [ -z "$mode" ] && [ "${MADAR_FROM_MENU:-}" = "1" ]; then
-    say "📜 دفتر رویداد مدار"
+  if [ -z "$mode" ] && [ "${NEXUS_FROM_MENU:-}" = "1" ]; then
+    say "📜 دفتر رویداد نکسوس"
     say " 1) آخرین لاگ پنل و Xray"
     say " 2) دنبال‌کردن زنده لاگ‌ها"
     say " 3) فقط لاگ پنل"
@@ -2244,9 +2244,9 @@ do_logs() {
     esac
   fi
   case "$mode" in
-    ""|all) svc_logs "" -u madar -u xray ;;
-    -f|follow) svc_logs follow -u madar -u xray ;;
-    panel|madar) svc_logs "" -u madar ;;
+    ""|all) svc_logs "" -u nexus -u xray ;;
+    -f|follow) svc_logs follow -u nexus -u xray ;;
+    panel|nexus) svc_logs "" -u nexus ;;
     xray) svc_logs "" -u xray ;;
     fail2ban|ip-limit)
       if [ -f "$FAIL2BAN_LOG" ]; then
@@ -2255,12 +2255,12 @@ do_logs() {
         say "ℹ️ لاگ محدودیت IP هنوز ساخته نشده است: $FAIL2BAN_LOG"
       fi
       if command -v fail2ban-client >/dev/null 2>&1; then
-        fail2ban-client status madar 2>/dev/null || true
+        fail2ban-client status nexus 2>/dev/null || true
       fi
       ;;
     *)
       err "حالت نامعتبر لاگ: $mode"
-      say "استفاده: madar logs [all|follow|panel|xray|fail2ban]" >&2
+      say "استفاده: nexus logs [all|follow|panel|xray|fail2ban]" >&2
       return 2
       ;;
   esac
@@ -2282,7 +2282,7 @@ do_credentials() {
   fi
   say "🧩 توکن API:   $CFG_API_TOKEN"
   say "📄 فایل نتیجه: $RESULT_FILE"
-  say "ℹ️ اگر رمز را داخل خود پنل عوض کرده‌اید، این مقدار قدیمی است؛ با «madar reset-credentials» رمز تازه بسازید."
+  say "ℹ️ اگر رمز را داخل خود پنل عوض کرده‌اید، این مقدار قدیمی است؛ با «nexus reset-credentials» رمز تازه بسازید."
 }
 
 do_reset_credentials() {
@@ -2298,9 +2298,9 @@ do_reset_credentials() {
   write_env
   run_panel_cli init-admin "$CFG_ADMIN_USER" "$CFG_ADMIN_PASSWORD"
   fix_data_perms
-  svc_action restart madar
+  svc_action restart nexus
   if ! verify_services; then
-    die "رمز تازه ذخیره شد ولی سرویس بالا نیامد؛ madar logs را ببینید."
+    die "رمز تازه ذخیره شد ولی سرویس بالا نیامد؛ nexus logs را ببینید."
   fi
   write_install_result
   say "✅ اطلاعات ورود تازه ساخته شد:"
@@ -2331,9 +2331,9 @@ ssl_install_copy() {
 
 ssl_apply() {
   write_env
-  svc_action restart madar
+  svc_action restart nexus
   if ! verify_services; then
-    die "تنظیم SSL ذخیره شد ولی سرویس بالا نیامد؛ madar logs را ببینید. (اگر گواهی خراب است: madar ssl disable)"
+    die "تنظیم SSL ذخیره شد ولی سرویس بالا نیامد؛ nexus logs را ببینید. (اگر گواهی خراب است: nexus ssl disable)"
   fi
   write_install_result
   say "🔐 SSL فعال شد. آدرس پنل: $(panel_url)"
@@ -2342,20 +2342,20 @@ ssl_apply() {
 write_letsencrypt_hook() {
   local domain="$1" live="/etc/letsencrypt/live/$1"
   mkdir -p /etc/letsencrypt/renewal-hooks/deploy
-  cat > /etc/letsencrypt/renewal-hooks/deploy/madar.sh <<EOF
+  cat > /etc/letsencrypt/renewal-hooks/deploy/nexus.sh <<EOF
 #!/usr/bin/env bash
-# Generated by MadarPanel install.sh: refresh the panel copy after renewal.
+# Generated by NexusPanel install.sh: refresh the panel copy after renewal.
 set -e
 install -m 644 "$live/fullchain.pem" "$SSL_DIR/panel.crt"
 install -m 640 "$live/privkey.pem" "$SSL_DIR/panel.key"
 chown "root:$SERVICE_USER" "$SSL_DIR/panel.crt" "$SSL_DIR/panel.key" || true
 if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
-  systemctl restart madar || true
+  systemctl restart nexus || true
 elif command -v rc-service >/dev/null 2>&1; then
-  rc-service madar restart || true
+  rc-service nexus restart || true
 fi
 EOF
-  chmod 755 /etc/letsencrypt/renewal-hooks/deploy/madar.sh
+  chmod 755 /etc/letsencrypt/renewal-hooks/deploy/nexus.sh
 }
 
 valid_domain() {
@@ -2435,7 +2435,7 @@ ssl_self_signed() {
   CFG_SSL_CERT="$SSL_DIR/panel.crt"
   CFG_SSL_KEY="$SSL_DIR/panel.key"
   ssl_apply
-  say "⚠️ گواهی self-signed است؛ مرورگر هشدار می‌دهد ولی ترافیک رمزنگاری می‌شود. برای گواهی معتبر دامنه لازم است (madar ssl certbot)."
+  say "⚠️ گواهی self-signed است؛ مرورگر هشدار می‌دهد ولی ترافیک رمزنگاری می‌شود. برای گواهی معتبر دامنه لازم است (nexus ssl certbot)."
 }
 
 ssl_disable() {
@@ -2445,9 +2445,9 @@ ssl_disable() {
   CFG_SSL_CERT=""
   CFG_SSL_KEY=""
   write_env
-  svc_action restart madar
+  svc_action restart nexus
   if ! verify_services; then
-    die "SSL خاموش شد ولی سرویس بالا نیامد؛ madar logs را ببینید."
+    die "SSL خاموش شد ولی سرویس بالا نیامد؛ nexus logs را ببینید."
   fi
   write_install_result
   say "🔓 SSL خاموش شد. آدرس پنل: $(panel_url)"
@@ -2461,7 +2461,7 @@ do_ssl() {
     set)
       need_root; require_installed; load_cfg
       if [ -z "${2:-}" ] || [ -z "${3:-}" ]; then
-        die "استفاده: madar ssl set /path/cert.pem /path/key.pem"
+        die "استفاده: nexus ssl set /path/cert.pem /path/key.pem"
       fi
       ssl_install_copy "$2" "$3"
       ssl_apply
@@ -2514,7 +2514,7 @@ do_ssl() {
       ;;
     *)
       err "حالت نامعتبر SSL: $mode"
-      say "استفاده: madar ssl [certbot دامنه ایمیل | self-signed | set cert key | disable | status]" >&2
+      say "استفاده: nexus ssl [certbot دامنه ایمیل | self-signed | set cert key | disable | status]" >&2
       return 2
       ;;
   esac
@@ -2522,7 +2522,7 @@ do_ssl() {
 
 # ---------- گواهی Cloudflare ----------
 cloudflare_dns_ssl() {
-  local domain="${1:-}" email="${2:-}" token="${MADAR_CLOUDFLARE_API_TOKEN:-}"
+  local domain="${1:-}" email="${2:-}" token="${NEXUS_CLOUDFLARE_API_TOKEN:-}"
   need_root
   require_installed
   load_cfg
@@ -2553,7 +2553,7 @@ cloudflare_dns_ssl() {
   ( umask 077; printf 'dns_cloudflare_api_token = %s\n' "$token" > "$cred_file" )
   chmod 600 "$cred_file"
   token=""
-  local propagation="${MADAR_CLOUDFLARE_PROPAGATION_SECONDS:-30}"
+  local propagation="${NEXUS_CLOUDFLARE_PROPAGATION_SECONDS:-30}"
   case "$propagation" in ''|*[!0-9]*) propagation=30 ;; esac
   say "☁️ گرفتن گواهی معتبر برای $domain با چالش DNS کلودفلر ..."
   local args=(certonly --dns-cloudflare
@@ -2633,7 +2633,7 @@ do_cloudflare_ssl() {
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar cloudflare-ssl [dns دامنه ایمیل|origin cert key دامنه|status]" >&2
+      say "استفاده: nexus cloudflare-ssl [dns دامنه ایمیل|origin cert key دامنه|status]" >&2
       return 2
       ;;
   esac
@@ -2650,8 +2650,8 @@ write_fail2ban_config() {
     chown "$SERVICE_USER:$SERVICE_USER" "$FAIL2BAN_LOG" 2>/dev/null || true
   fi
   chmod 640 "$FAIL2BAN_LOG" 2>/dev/null || true
-  cat > /etc/fail2ban/filter.d/madar.conf <<'EOF'
-# MadarPanel IP-limit filter — generated by MadarPanel install.sh
+  cat > /etc/fail2ban/filter.d/nexus.conf <<'EOF'
+# NexusPanel IP-limit filter — generated by NexusPanel install.sh
 [Definition]
 failregex = ^.*\bIP_LIMIT\b.*\bip=<HOST>\b.*$
             ^.*\bIP_LIMIT\b.*<HOST>.*$
@@ -2659,15 +2659,15 @@ failregex = ^.*\bIP_LIMIT\b.*\bip=<HOST>\b.*$
             ^.*<HOST>.*over IP limit.*$
 ignoreregex =
 EOF
-  local port="${MADAR_FAIL2BAN_PORT:-0:65535}"
-  local maxretry="${MADAR_FAIL2BAN_MAXRETRY:-3}"
-  local findtime="${MADAR_FAIL2BAN_FINDTIME:-600}"
-  local bantime="${MADAR_FAIL2BAN_BANTIME:-3600}"
-  cat > /etc/fail2ban/jail.d/madar.conf <<EOF
-# MadarPanel IP-limit jail — generated by MadarPanel install.sh
-[madar]
+  local port="${NEXUS_FAIL2BAN_PORT:-0:65535}"
+  local maxretry="${NEXUS_FAIL2BAN_MAXRETRY:-3}"
+  local findtime="${NEXUS_FAIL2BAN_FINDTIME:-600}"
+  local bantime="${NEXUS_FAIL2BAN_BANTIME:-3600}"
+  cat > /etc/fail2ban/jail.d/nexus.conf <<EOF
+# NexusPanel IP-limit jail — generated by NexusPanel install.sh
+[nexus]
 enabled = true
-filter = madar
+filter = nexus
 logpath = $FAIL2BAN_LOG
 port = $port
 maxretry = $maxretry
@@ -2675,13 +2675,13 @@ findtime = $findtime
 bantime = $bantime
 ignoreip = 127.0.0.1/8 ::1
 EOF
-  chmod 644 /etc/fail2ban/filter.d/madar.conf /etc/fail2ban/jail.d/madar.conf
+  chmod 644 /etc/fail2ban/filter.d/nexus.conf /etc/fail2ban/jail.d/nexus.conf
   # اگر پورت بازه‌ای با action پیش‌فرض این توزیع جور نبود، با پورت پنل
   # دوباره امتحان کن تا jail اصلاً بالا بیاید.
   if command -v fail2ban-client >/dev/null 2>&1; then
     if ! fail2ban-client -t >/dev/null 2>&1; then
       say "⚠️ پیکربندی fail2ban با port=$port قبول نشد؛ با پورت پنل ($CFG_PORT) دوباره نوشته می‌شود."
-      sed -i "s/^port = .*/port = $CFG_PORT/" /etc/fail2ban/jail.d/madar.conf
+      sed -i "s/^port = .*/port = $CFG_PORT/" /etc/fail2ban/jail.d/nexus.conf
       if ! fail2ban-client -t >/dev/null 2>&1; then
         err "پیکربندی fail2ban هنوز خطا دارد:"
         fail2ban-client -t || true
@@ -2692,7 +2692,7 @@ EOF
 }
 
 remove_fail2ban_config() {
-  rm -f /etc/fail2ban/jail.d/madar.conf /etc/fail2ban/filter.d/madar.conf
+  rm -f /etc/fail2ban/jail.d/nexus.conf /etc/fail2ban/filter.d/nexus.conf
 }
 
 install_fail2ban() {
@@ -2710,7 +2710,7 @@ install_fail2ban() {
   sleep 1
   if svc_is_active fail2ban; then
     db_set_settings "fail2ban_enabled=1" "ip_limit_action=fail2ban"
-    say "🛡 fail2ban فعال شد؛ jail مربوط به MadarPanel روی $FAIL2BAN_LOG گوش می‌دهد."
+    say "🛡 fail2ban فعال شد؛ jail مربوط به NexusPanel روی $FAIL2BAN_LOG گوش می‌دهد."
     say "   اقدام محدودیت IP در تنظیمات پنل هم روی Fail2ban گذاشته شد."
   else
     err "fail2ban بالا نیامد؛ لاگش را بررسی کنید (journalctl -u fail2ban)."
@@ -2719,15 +2719,15 @@ install_fail2ban() {
 }
 
 fail2ban_status() {
-  if [ ! -f /etc/fail2ban/jail.d/madar.conf ]; then
-    say "ℹ️ jail مربوط به MadarPanel نصب نیست. نصب: madar fail2ban install"
+  if [ ! -f /etc/fail2ban/jail.d/nexus.conf ]; then
+    say "ℹ️ jail مربوط به NexusPanel نصب نیست. نصب: nexus fail2ban install"
     return 0
   fi
-  say "🛡 jail: /etc/fail2ban/jail.d/madar.conf"
+  say "🛡 jail: /etc/fail2ban/jail.d/nexus.conf"
   say "📄 لاگ: $FAIL2BAN_LOG"
   if command -v fail2ban-client >/dev/null 2>&1; then
-    fail2ban-client status madar 2>/dev/null \
-      || say "⚠️ fail2ban در حال اجرا نیست یا jail لود نشده (madar fail2ban install)."
+    fail2ban-client status nexus 2>/dev/null \
+      || say "⚠️ fail2ban در حال اجرا نیست یا jail لود نشده (nexus fail2ban install)."
   else
     say "⚠️ fail2ban-client پیدا نشد؛ fail2ban نصب نیست."
   fi
@@ -2739,7 +2739,7 @@ fail2ban_banned() {
   if ! command -v fail2ban-client >/dev/null 2>&1; then
     die "fail2ban نصب نیست؛ اول گزینه نصب محدودیت IP را اجرا کنید."
   fi
-  fail2ban-client status madar
+  fail2ban-client status nexus
 }
 
 fail2ban_unban() {
@@ -2754,7 +2754,7 @@ fail2ban_unban() {
   if ! command -v fail2ban-client >/dev/null 2>&1; then
     die "fail2ban نصب نیست."
   fi
-  if fail2ban-client set madar unbanip "$ip" >/dev/null 2>&1; then
+  if fail2ban-client set nexus unbanip "$ip" >/dev/null 2>&1; then
     say "✅ بن $ip برداشته شد."
   else
     die "رفع بن $ip انجام نشد؛ شاید در فهرست بن نیست یا jail فعال نیست."
@@ -2778,11 +2778,11 @@ do_fail2ban() {
     "")
       say "🛡 مدیریت محدودیت IP"
       fail2ban_status
-      say " 1) نصب/فعال‌سازی Fail2ban و jail مدارپنل"
+      say " 1) نصب/فعال‌سازی Fail2ban و jail نکسوس‌پنل"
       say " 2) مشاهده IPهای بن‌شده"
       say " 3) رفع بن یک IP"
       say " 4) آخرین تخلف‌های محدودیت IP"
-      say " 5) برداشتن jail مدارپنل"
+      say " 5) برداشتن jail نکسوس‌پنل"
       say " 0) بازگشت"
       local choice=""
       read_input choice "انتخاب کنید: " || return 0
@@ -2801,11 +2801,11 @@ do_fail2ban() {
       remove_fail2ban_config
       db_set_settings "fail2ban_enabled=0" "ip_limit_action=log"
       svc_action restart fail2ban >/dev/null 2>&1 || true
-      say "🗑 jail و فیلتر MadarPanel از fail2ban برداشته شدند (خود fail2ban حذف نشد)."
+      say "🗑 jail و فیلتر NexusPanel از fail2ban برداشته شدند (خود fail2ban حذف نشد)."
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar fail2ban [install|status|banned|unban IP|log|uninstall]" >&2
+      say "استفاده: nexus fail2ban [install|status|banned|unban IP|log|uninstall]" >&2
       return 2
       ;;
   esac
@@ -2997,7 +2997,7 @@ do_firewall() {
     "")
       need_root
       if is_installed; then load_cfg; fi
-      say "🧱 مدیریت فایروال مدار"
+      say "🧱 مدیریت فایروال نکسوس"
       firewall_status
       say " 1) بازکردن پورت پنل (${CFG_PORT}/tcp)"
       say " 2) بازکردن پورت دلخواه"
@@ -3028,7 +3028,7 @@ do_firewall() {
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar firewall [status|allow پورت پروتکل|delete پورت پروتکل|install|enable|disable]" >&2
+      say "استفاده: nexus firewall [status|allow پورت پروتکل|delete پورت پروتکل|install|enable|disable]" >&2
       return 2
       ;;
   esac
@@ -3079,12 +3079,12 @@ ssh_write_setting() {
   if [ ! -f "$config" ]; then die "فایل تنظیمات SSH پیدا نشد: $config"; fi
   if grep -Eq '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/' "$config"; then
     mkdir -p /etc/ssh/sshd_config.d
-    target="/etc/ssh/sshd_config.d/60-madar-forwarding.conf"
+    target="/etc/ssh/sshd_config.d/60-nexus-forwarding.conf"
     touch "$target"
   else
     target="$config"
   fi
-  backup="$target.madar-$(date +%Y%m%d-%H%M%S).bak"
+  backup="$target.nexus-$(date +%Y%m%d-%H%M%S).bak"
   cp -a "$target" "$backup"
   python3 - "$target" "$key" "$value" <<'PY'
 import re
@@ -3196,14 +3196,14 @@ do_ssh_forwarding() {
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar ssh-forwarding [status|enable|disable|gateway-on|gateway-off|reload]" >&2
+      say "استفاده: nexus ssh-forwarding [status|enable|disable|gateway-on|gateway-off|reload]" >&2
       return 2
       ;;
   esac
 }
 
 # ---------- PostgreSQL اختیاری ----------
-# مدارپنل خودش SQLite دارد؛ این بخش فقط سرور PostgreSQL جدا را برای
+# نکسوس‌پنل خودش SQLite دارد؛ این بخش فقط سرور PostgreSQL جدا را برای
 # کاربردهای دیگر مدیریت می‌کند و دیتابیس پنل را جابه‌جا نمی‌کند.
 postgres_psql() {
   if id postgres >/dev/null 2>&1 && command -v runuser >/dev/null 2>&1; then
@@ -3220,7 +3220,7 @@ postgres_psql() {
 }
 
 postgres_status() {
-  say "🐘 PostgreSQL اختیاری (دیتابیس خود مدارپنل SQLite است)"
+  say "🐘 PostgreSQL اختیاری (دیتابیس خود نکسوس‌پنل SQLite است)"
   if command -v psql >/dev/null 2>&1; then
     say "   نسخه کلاینت: $(psql --version 2>/dev/null | head -n 1)"
   else
@@ -3282,9 +3282,9 @@ valid_pg_identifier() {
 
 postgres_create() {
   need_root
-  local db="${1:-}" user="${2:-}" password="${MADAR_POSTGRES_PASSWORD:-}"
+  local db="${1:-}" user="${2:-}" password="${NEXUS_POSTGRES_PASSWORD:-}"
   if ! command -v psql >/dev/null 2>&1; then
-    die "PostgreSQL نصب نیست؛ اول madar postgres install را اجرا کنید."
+    die "PostgreSQL نصب نیست؛ اول nexus postgres install را اجرا کنید."
   fi
   if [ -z "$db" ]; then
     read_input db "نام دیتابیس تازه: " || die "لغو شد."
@@ -3324,7 +3324,7 @@ postgres_create() {
     postgres_psql -d postgres -v ON_ERROR_STOP=1 \
       -c "ALTER DATABASE \"$db\" OWNER TO \"$user\"" >/dev/null
   fi
-  local cred_file="/root/madar-postgresql-$db.env"
+  local cred_file="/root/nexus-postgresql-$db.env"
   (
     umask 077
     {
@@ -3403,7 +3403,7 @@ do_postgres() {
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar postgres [status|install|start|stop|restart|create db user|backup db|list]" >&2
+      say "استفاده: nexus postgres [status|install|start|stop|restart|create db user|backup db|list]" >&2
       return 2
       ;;
   esac
@@ -3415,8 +3415,8 @@ bbr_status() {
   say "   الگوریتم فعلی: $(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || printf 'نامشخص')"
   say "   صف پیش‌فرض: $(sysctl -n net.core.default_qdisc 2>/dev/null || printf 'نامشخص')"
   say "   الگوریتم‌های موجود: $(sysctl -n net.ipv4.tcp_available_congestion_control 2>/dev/null || printf 'نامشخص')"
-  if [ -f /etc/sysctl.d/60-madar-bbr.conf ]; then
-    say "   تنظیم دائمی مدارپنل: /etc/sysctl.d/60-madar-bbr.conf"
+  if [ -f /etc/sysctl.d/60-nexus-bbr.conf ]; then
+    say "   تنظیم دائمی نکسوس‌پنل: /etc/sysctl.d/60-nexus-bbr.conf"
   fi
 }
 
@@ -3428,13 +3428,13 @@ do_bbr() {
       need_root
       modprobe tcp_bbr 2>/dev/null || true
       mkdir -p /etc/sysctl.d
-      cat > /etc/sysctl.d/60-madar-bbr.conf <<'EOF'
-# MadarPanel: BBR congestion control
+      cat > /etc/sysctl.d/60-nexus-bbr.conf <<'EOF'
+# NexusPanel: BBR congestion control
 net.core.default_qdisc=fq
 net.ipv4.tcp_congestion_control=bbr
 EOF
-      chmod 644 /etc/sysctl.d/60-madar-bbr.conf
-      if sysctl -p /etc/sysctl.d/60-madar-bbr.conf >/dev/null 2>&1 \
+      chmod 644 /etc/sysctl.d/60-nexus-bbr.conf
+      if sysctl -p /etc/sysctl.d/60-nexus-bbr.conf >/dev/null 2>&1 \
          && [ "$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null)" = "bbr" ]; then
         say "✅ BBR فعال شد و بعد از ری‌استارت هم می‌ماند."
       else
@@ -3446,7 +3446,7 @@ EOF
       ;;
     disable|off)
       need_root
-      rm -f /etc/sysctl.d/60-madar-bbr.conf
+      rm -f /etc/sysctl.d/60-nexus-bbr.conf
       sysctl -w net.ipv4.tcp_congestion_control=cubic >/dev/null 2>&1 || true
       sysctl -w net.core.default_qdisc=fq_codel >/dev/null 2>&1 || true
       say "ℹ️ تنظیم دائمی BBR برداشته شد و الگوریتم فعلی روی cubic گذاشته شد."
@@ -3467,7 +3467,7 @@ EOF
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar bbr [status|enable|disable]" >&2
+      say "استفاده: nexus bbr [status|enable|disable]" >&2
       return 2
       ;;
   esac
@@ -3484,7 +3484,7 @@ speedtest_install() {
     i386|i686) arch="i386" ;;
     *) die "Speedtest رسمی Ookla برای معماری $(uname -m) در این نصب‌کننده پشتیبانی نمی‌شود." ;;
   esac
-  url="${MADAR_SPEEDTEST_URL:-https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-${arch}.tgz}"
+  url="${NEXUS_SPEEDTEST_URL:-https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-${arch}.tgz}"
   say "⬇️ دانلود Speedtest رسمی Ookla از $url ..."
   tmp="$(mktemp -d)"
   TMP_DIRS+=("$tmp")
@@ -3507,7 +3507,7 @@ do_speedtest() {
   case "$mode" in
     install) speedtest_install ;;
     run|"")
-      if [ -z "$mode" ] && [ "${MADAR_FROM_MENU:-}" = "1" ]; then
+      if [ -z "$mode" ] && [ "${NEXUS_FROM_MENU:-}" = "1" ]; then
         say "⚡ تست سرعت سرور (Ookla)"
         if command -v speedtest >/dev/null 2>&1; then
           say "   نصب است: $(speedtest --version 2>/dev/null | head -n 1)"
@@ -3539,7 +3539,7 @@ do_speedtest() {
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar speedtest [run|install]" >&2
+      say "استفاده: nexus speedtest [run|install]" >&2
       return 2
       ;;
   esac
@@ -3555,9 +3555,9 @@ update_geo_files() {
   TMP_DIRS+=("$tmp")
   for name in geoip.dat geosite.dat; do
     if [ "$name" = "geoip.dat" ]; then
-      url="${MADAR_GEOIP_URL:-https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat}"
+      url="${NEXUS_GEOIP_URL:-https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat}"
     else
-      url="${MADAR_GEOSITE_URL:-https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat}"
+      url="${NEXUS_GEOSITE_URL:-https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat}"
     fi
     say "⬇️ دانلود $name ..."
     if ! curl -fL --retry 3 --connect-timeout 15 -o "$tmp/$name" "$url"; then
@@ -3643,7 +3643,7 @@ install_tuic() {
     aarch64|arm64) gh_arch="aarch64" ;;
     *) err "tuic-server برای معماری $(uname -m) باینری رسمی ندارد."; return 1 ;;
   esac
-  local tag="${MADAR_TUIC_VERSION:-}" url=""
+  local tag="${NEXUS_TUIC_VERSION:-}" url=""
   if [ -n "$tag" ]; then
     url="$(github_asset_url "EAimTY/tuic" "tuic-server.*${gh_arch}" "$tag")"
     if [ -z "$url" ]; then
@@ -3653,7 +3653,7 @@ install_tuic() {
     url="$(github_asset_url "EAimTY/tuic" "tuic-server.*${gh_arch}")"
   fi
   if [ -z "$url" ]; then
-    err "باینری tuic-server از گیت‌هاب پیدا نشد (محدودیت نرخ API یا شبکه؟). نسخه را با MADAR_TUIC_VERSION مشخص کنید."
+    err "باینری tuic-server از گیت‌هاب پیدا نشد (محدودیت نرخ API یا شبکه؟). نسخه را با NEXUS_TUIC_VERSION مشخص کنید."
     return 1
   fi
   local tmp
@@ -3662,7 +3662,7 @@ install_tuic() {
   say "⬇️ دانلود tuic-server از $url ..."
   curl -fL --retry 3 --connect-timeout 15 -o "$tmp/tuic-server" "$url" \
     || { err "دانلود tuic-server ناموفق بود."; return 1; }
-  verify_sha256 "$tmp/tuic-server" "${url}.sha256" "${MADAR_TUIC_SHA256:-}"
+  verify_sha256 "$tmp/tuic-server" "${url}.sha256" "${NEXUS_TUIC_SHA256:-}"
   chmod +x "$tmp/tuic-server"
   if ! "$tmp/tuic-server" --help >/dev/null 2>&1 && ! "$tmp/tuic-server" -h >/dev/null 2>&1; then
     err "باینری tuic-server دانلودشده روی این سرور اجرا نمی‌شود."
@@ -3670,8 +3670,8 @@ install_tuic() {
   fi
   install -m 755 "$tmp/tuic-server" "$TUIC_BIN"
   mkdir -p "$TUIC_DIR"
-  local port="${MADAR_TUIC_PORT:-8443}"
-  if ! valid_port "$port"; then err "MADAR_TUIC_PORT نامعتبر است: $port"; return 1; fi
+  local port="${NEXUS_TUIC_PORT:-8443}"
+  if ! valid_port "$port"; then err "NEXUS_TUIC_PORT نامعتبر است: $port"; return 1; fi
   if [ ! -f "$TUIC_DIR/config.json" ]; then
     # کانفیگ آماده با uuid/رمز تصادفی و گواهی self-signed؛ همین مقادیر
     # باید در اینباند TUIC پنل هم وارد شوند.
@@ -3711,17 +3711,17 @@ install_tuic() {
 }
 EOF
     {
-      printf 'MADAR_TUIC_PORT=%s\n' "$port"
-      printf 'MADAR_TUIC_UUID=%s\n' "$uuid"
-      printf 'MADAR_TUIC_PASSWORD=%s\n' "$password"
-      printf 'MADAR_TUIC_HOST=%s\n' "$host"
-    } > "$TUIC_DIR/madar-tuic.env"
-    chmod 600 "$TUIC_DIR/madar-tuic.env"
+      printf 'NEXUS_TUIC_PORT=%s\n' "$port"
+      printf 'NEXUS_TUIC_UUID=%s\n' "$uuid"
+      printf 'NEXUS_TUIC_PASSWORD=%s\n' "$password"
+      printf 'NEXUS_TUIC_HOST=%s\n' "$host"
+    } > "$TUIC_DIR/nexus-tuic.env"
+    chmod 600 "$TUIC_DIR/nexus-tuic.env"
     say "🧩 کانفیگ TUIC ساخته شد: پورت $port/udp ، uuid=$uuid"
-    say "   رمز و جزئیات در $TUIC_DIR/madar-tuic.env است؛ در اینباند TUIC پنل همین uuid/رمز/پورت را وارد کنید."
+    say "   رمز و جزئیات در $TUIC_DIR/nexus-tuic.env است؛ در اینباند TUIC پنل همین uuid/رمز/پورت را وارد کنید."
   else
     say "ℹ️ کانفیگ موجود $TUIC_DIR/config.json حفظ شد."
-    port="$(env_get MADAR_TUIC_PORT "$TUIC_DIR/madar-tuic.env")"
+    port="$(env_get NEXUS_TUIC_PORT "$TUIC_DIR/nexus-tuic.env")"
     if [ -z "$port" ]; then port="8443"; fi
   fi
   chmod 640 "$TUIC_DIR/config.json" "$TUIC_DIR/key.pem" 2>/dev/null || true
@@ -3734,7 +3734,7 @@ EOF
   if [ "$SVC_MANAGER" = "systemd" ]; then
     cat > /etc/systemd/system/tuic-server.service <<EOF
 [Unit]
-Description=TUIC server (installed by MadarPanel)
+Description=TUIC server (installed by NexusPanel)
 After=network.target nss-lookup.target
 Wants=network.target
 
@@ -3756,7 +3756,7 @@ EOF
     chmod 644 /etc/systemd/system/tuic-server.service
     svc_daemon_reload
   elif [ "$SVC_MANAGER" = "openrc" ]; then
-    write_openrc_unit tuic-server "TUIC server (installed by MadarPanel)" \
+    write_openrc_unit tuic-server "TUIC server (installed by NexusPanel)" \
       "$TUIC_BIN" "-c $TUIC_DIR/config.json" "$TUIC_DIR"
   fi
   svc_enable tuic-server
@@ -3819,26 +3819,26 @@ install_amneziawg() {
       err "دانلود/بازکردن amneziawg-go ناموفق بود."
     fi
   fi
-  err "نصب AmneziaWG کامل نشد. راه رسمی: افزودن مخزن Amnezia (Ubuntu: ppa:amnezia/ppa ، Fedora/RHEL: COPR ، Arch: AUR بسته amneziawg-tools) + ماژول کرنل یا DKMS، بعد دوباره: madar sidecars amneziawg"
+  err "نصب AmneziaWG کامل نشد. راه رسمی: افزودن مخزن Amnezia (Ubuntu: ppa:amnezia/ppa ، Fedora/RHEL: COPR ، Arch: AUR بسته amneziawg-tools) + ماژول کرنل یا DKMS، بعد دوباره: nexus sidecars amneziawg"
   return 1
 }
 
 sidecars_status() {
   if [ -x "$TUIC_BIN" ]; then
     say "🧩 tuic-server: $TUIC_BIN"
-    if [ -f "$TUIC_DIR/madar-tuic.env" ]; then
-      say "   پورت: $(env_get MADAR_TUIC_PORT "$TUIC_DIR/madar-tuic.env")/udp ، uuid: $(env_get MADAR_TUIC_UUID "$TUIC_DIR/madar-tuic.env")"
+    if [ -f "$TUIC_DIR/nexus-tuic.env" ]; then
+      say "   پورت: $(env_get NEXUS_TUIC_PORT "$TUIC_DIR/nexus-tuic.env")/udp ، uuid: $(env_get NEXUS_TUIC_UUID "$TUIC_DIR/nexus-tuic.env")"
     fi
     svc_status tuic-server
   else
-    say "ℹ️ tuic-server نصب نیست (madar sidecars tuic)."
+    say "ℹ️ tuic-server نصب نیست (nexus sidecars tuic)."
   fi
   if command -v awg >/dev/null 2>&1; then
     say "🧩 amneziawg-tools: $(command -v awg)"
   elif [ -x "$AWG_GO_BIN" ]; then
     say "🧩 amneziawg-go: $AWG_GO_BIN (ابزار رسمی awg نصب نیست)"
   else
-    say "ℹ️ AmneziaWG نصب نیست (madar sidecars amneziawg)."
+    say "ℹ️ AmneziaWG نصب نیست (nexus sidecars amneziawg)."
   fi
 }
 
@@ -3872,7 +3872,7 @@ do_sidecars() {
       ;;
     *)
       err "حالت نامعتبر: $mode"
-      say "استفاده: madar sidecars [tuic|amneziawg|all|status]" >&2
+      say "استفاده: nexus sidecars [tuic|amneziawg|all|status]" >&2
       return 2
       ;;
   esac
@@ -3880,10 +3880,10 @@ do_sidecars() {
 
 usage() {
   cat <<'EOF'
-MadarPanel — پنل مدیریت Xray
+NexusPanel — پنل مدیریت Xray
 
 استفاده:
-  madar [دستور]        بدون دستور = منوی تعاملی 0 تا 28
+  nexus [دستور]        بدون دستور = منوی تعاملی 0 تا 28
   sudo bash install.sh [دستور]
 
 دستورها:
@@ -3891,7 +3891,7 @@ MadarPanel — پنل مدیریت Xray
   update           به‌روزرسانی پایدار پنل و Xray (قبلش بکاپ)
   update-dev [شاخه]
                    به‌روزرسانی از کانال توسعه (پیش‌فرض: dev)
-  update-menu      تازه‌سازی خود منوی مدیریت و دستور madar
+  update-menu      تازه‌سازی خود منوی مدیریت و دستور nexus
   legacy [برچسب]   نصب نسخه قدیمی‌تر پنل یا انتخاب نسخه Xray
   uninstall        حذف پنل (درباره نگه‌داشتن داده سؤال می‌شود)
   credentials-menu تغییر/بازنشانی/مشاهده اطلاعات ورود مدیر
@@ -3925,7 +3925,7 @@ MadarPanel — پنل مدیریت Xray
   bbr              BBR: [status|enable|disable]
   geo              به‌روزرسانی geoip.dat و geosite.dat
   speedtest        تست سرعت Ookla: [run|install]
-  backup           بکاپ داده و تنظیمات در /root/madar-backups
+  backup           بکاپ داده و تنظیمات در /root/nexus-backups
   credentials      مشاهده اطلاعات ورود
   xray-version [نسخه]
                    انتخاب نسخه Xray
@@ -3933,15 +3933,15 @@ MadarPanel — پنل مدیریت Xray
   help             همین راهنما
 
 متغیرهای محیطی نصب غیرتعاملی:
-  MADAR_PORT, MADAR_ADMIN_USER, MADAR_ADMIN_PASSWORD,
-  MADAR_RANDOM_CREDENTIALS=1, MADAR_BASE_PATH=/secret|random,
-  MADAR_RANDOM_BASE_PATH=1, MADAR_PUBLIC_HOST, MADAR_REPO,
-  MADAR_DEV_BRANCH=dev, MADAR_ASSUME_YES=1,
-  MADAR_XRAY_VERSION, MADAR_XRAY_SHA256,
-  MADAR_SSL_DOMAIN, MADAR_SSL_EMAIL, MADAR_SSL_SELF_SIGNED=1,
-  MADAR_SSL_CERT, MADAR_SSL_KEY, MADAR_CLOUDFLARE_API_TOKEN,
-  MADAR_FAIL2BAN=1, MADAR_INSTALL_TUIC=1,
-  MADAR_INSTALL_AMNEZIAWG=1, MADAR_SIDECARS=tuic,amneziawg
+  NEXUS_PORT, NEXUS_ADMIN_USER, NEXUS_ADMIN_PASSWORD,
+  NEXUS_RANDOM_CREDENTIALS=1, NEXUS_BASE_PATH=/secret|random,
+  NEXUS_RANDOM_BASE_PATH=1, NEXUS_PUBLIC_HOST, NEXUS_REPO,
+  NEXUS_DEV_BRANCH=dev, NEXUS_ASSUME_YES=1,
+  NEXUS_XRAY_VERSION, NEXUS_XRAY_SHA256,
+  NEXUS_SSL_DOMAIN, NEXUS_SSL_EMAIL, NEXUS_SSL_SELF_SIGNED=1,
+  NEXUS_SSL_CERT, NEXUS_SSL_KEY, NEXUS_CLOUDFLARE_API_TOKEN,
+  NEXUS_FAIL2BAN=1, NEXUS_INSTALL_TUIC=1,
+  NEXUS_INSTALL_AMNEZIAWG=1, NEXUS_SIDECARS=tuic,amneziawg
 EOF
 }
 
@@ -3951,9 +3951,9 @@ run_menu_action() {
   # و اکشن همان‌جا اجرا می‌شود.
   local action="$1" rc=0
   if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
-    MADAR_FROM_MENU=1 bash "$SCRIPT_PATH" "$action" || rc=$?
+    NEXUS_FROM_MENU=1 bash "$SCRIPT_PATH" "$action" || rc=$?
   else
-    MADAR_FROM_MENU=1 "do_$(printf '%s' "$action" | tr '-' '_')" || rc=$?
+    NEXUS_FROM_MENU=1 "do_$(printf '%s' "$action" | tr '-' '_')" || rc=$?
   fi
   if [ "$rc" -ne 0 ]; then
     say "⚠️ Action \"$action\" failed (exit code $rc)."
@@ -3962,7 +3962,7 @@ run_menu_action() {
 }
 
 print_menu_chart() {
-  # Grouped 0-28 layout with the MadarPanel orbital identity: rounded
+  # Grouped 0-28 layout with the NexusPanel orbital identity: rounded
   # frame, English section headings, bracketed numbers, live status.
   # Color only on a real terminal; NO_COLOR/TERM=dumb means plain text.
   local installed=0 panel_state="Not installed" xray_state="Unknown"
@@ -3971,7 +3971,7 @@ print_menu_chart() {
     installed=1
     load_cfg
     panel_port="$CFG_PORT"
-    panel_state="$(svc_state_label_en madar)"
+    panel_state="$(svc_state_label_en nexus)"
     xray_state="$(svc_state_label_en xray)"
     autostart="$(autostart_label_en)"
   fi
@@ -3992,7 +3992,7 @@ print_menu_chart() {
   local thin="────────────────────────────────────────────────────────────"
   printf '\n'
   printf '%s  ╭%s╮%s\n' "$c_frame" "$line" "$c_reset"
-  printf '%s  │%s%19s%s✦  M A D A R P A N E L  ✦%s%19s%s│%s\n' \
+  printf '%s  │%s%19s%s✦  N E X U S P A N E L  ✦%s%19s%s│%s\n' \
     "$c_frame" "$c_reset" "" "$c_title" "$c_reset" "" "$c_frame" "$c_reset"
   printf '%s  │%s%22s%sXray Panel Manager%s%22s%s│%s\n' \
     "$c_frame" "$c_reset" "" "$c_title" "$c_reset" "" "$c_frame" "$c_reset"
@@ -4002,12 +4002,12 @@ print_menu_chart() {
   printf '      %s[ 0 ]%s  🚪  Exit\n' "$c_num" "$c_reset"
   printf '\n'
   printf '    %s◆ Panel Lifecycle%s %s%s%s\n' "$c_section" "$c_reset" "$c_dim" "──────────────────────────────────────────" "$c_reset"
-  printf '      %s[ 1 ]%s  📥  Install / Repair MadarPanel\n' "$c_num" "$c_reset"
+  printf '      %s[ 1 ]%s  📥  Install / Repair NexusPanel\n' "$c_num" "$c_reset"
   printf '      %s[ 2 ]%s  🔄  Update (Stable)\n' "$c_num" "$c_reset"
   printf '      %s[ 3 ]%s  🧪  Update to Dev Channel\n' "$c_num" "$c_reset"
   printf '      %s[ 4 ]%s  🧭  Update Management Menu\n' "$c_num" "$c_reset"
   printf '      %s[ 5 ]%s  🕰  Legacy Version (Panel / Xray)\n' "$c_num" "$c_reset"
-  printf '      %s[ 6 ]%s  🗑   Uninstall MadarPanel\n' "$c_num" "$c_reset"
+  printf '      %s[ 6 ]%s  🗑   Uninstall NexusPanel\n' "$c_num" "$c_reset"
   printf '\n'
   printf '    %s◆ Identity & Panel Address%s %s%s%s\n' "$c_section" "$c_reset" "$c_dim" "────────────────────────────────────────" "$c_reset"
   printf '      %s[ 7 ]%s  👤  Reset Admin Username & Password\n' "$c_num" "$c_reset"
